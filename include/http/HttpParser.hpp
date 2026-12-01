@@ -20,13 +20,14 @@ class HttpParser {
 	HttpParser();
 	void AppendBytes(char bytes[]);
 	private:
-	static bool isValidHttpPathChar(char c);
+	static bool isValidHttpTargetChar(char c);
+	static bool isValidHttpTarget(std::string_view sv);
 	static bool isTchar(unsigned char c);
 	static bool isFieldValueChar(unsigned char c);
-	static bool isValidHeaderName(std::string s);
-	static bool isValidHeaderValue(std::string s);
-	static bool isUnrepeatableHeader(std::string headerName);
-	static bool isRecognizedHeader(std::string headerName);
+	static bool isValidHeaderName(const std::string &s);
+	static bool isValidHeaderValue(const std::string &s);
+	static bool isUnrepeatableHeader(const std::string &headerName);
+	static bool isRecognizedHeader(const std::string &headerName);
 	inline static const std::string HTTP_PATH_SPECIAL_CHARS = "-_.~/!$&'()*+,;=:@%?";
 	inline static const std::size_t HTTP_HEADER_NAME_MAXLEN = 255;
 	inline static const std::size_t HTTP_HEADER_VALUE_MAXLEN = 1024;

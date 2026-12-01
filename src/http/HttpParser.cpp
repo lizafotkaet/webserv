@@ -39,6 +39,7 @@ void HttpParser::parseMethod() {
 	if (this->buffer.starts_with("GET ")) this->result.Method = HttpMethod::GET;
 	else if (this->buffer.starts_with("POST ")) this->result.Method = HttpMethod::POST;
 	else if (this->buffer.starts_with("DELETE ")) this->result.Method = HttpMethod::DELETE;
+	else if (this->buffer.starts_with("HEAD ")) this->result.Method = HttpMethod::HEAD;
 	// Handle invalid HTTP method
 	else {
 		this->result.Method = HttpMethod::INVALID;
@@ -72,13 +73,7 @@ void HttpParser::parsePath() {
 				pathState = HttpParserResultState::INVALID;
 				this->resultState = HttpParserResultState::INVALID;
 			}
-			// Because validity of the path is determined at this point, we can exit the loop here
-			break;
-		}
-		// Checks if the current character is a disallowed one, in which case we do invalid request handling again
-		if (!isValidHttpPathChar(this->buffer[i])) {
-			pathState = HttpParserResultState::INVALID;
-			this->resultState = HttpParserResultState::INVALID;
+			// Because end of the path is determined at this point, we can exit the loop here
 			break;
 		}
 		// Increase path size after the potential breaks, which excludes the trailing space in case of a valid path
@@ -87,7 +82,18 @@ void HttpParser::parsePath() {
 	// After the loop we check whether the path is valid
 	if (pathState == HttpParserResultState::VALID) {
 		// if so, we set the resulting HttpRequest class path to the path we found
-		this->result.Path = this->buffer.substr(0, pathSize);
+		std::string_view path(this->buffer.data(), pathSize);
+		if (!isValidHttpTarget(path)) {
+			this->resultState = HttpParserResultState::INVALID;
+			return;
+		}
+		std::size_t queryStart = path.find_first_of('?');
+		if (queryStart != std::string_view::npos) {
+			this->result.Path = std::string(path.substr(0, queryStart));
+			this->result.Query = std::string(path.substr(queryStart + 1));
+		}
+		else this->result.Path = std::string(path);
+		this->result.RequestUri = std::string(path);
 		this->buffer.erase(0, pathSize + 1);
 		// temporarily print out the path for testing purposes
 		// TODO: remove once not required anymore
@@ -100,7 +106,10 @@ void HttpParser::parseHttpVersion() {
 	// If the buffer isn't long enough to hold the full HTTP version yet, exit
 	if (this->buffer.length() < 10) return;
 	if (this->buffer.starts_with("HTTP/1.0\r\n") || this->buffer.starts_with("HTTP/1.1\r\n")) {
-		this->result.HttpVersion = "1.0"; // TODO: Possibly just.... either make this an int or get rid of it completely since it's the only thing we support
+		if (this->buffer.starts_with("HTTP/1.0\r\n"))
+			this->result.HttpVersion = "1.0";
+		else if (this->buffer.starts_with("HTTP/1.1\r\n"))
+			this->result.HttpVersion = "1.1";
 		this->state = HttpParserState::HEADERS;
 		this->buffer.erase(0, 10); // remove the http method including the CRLF
 		this->parseHeader();
@@ -113,7 +122,15 @@ void HttpParser::parseHeader() { //TODO: Check if maybe we just make the parse r
 	// TODO: Also investigate std::string_view as it may be a more efficient way to do what we do in most parsing
 	std::size_t headerEndLoc = this->buffer.find("\r\n");
 	if (headerEndLoc != std::string::npos) {
-		if (headerEndLoc == 0) { //TODO: replace with find_first_of \r\n\r\n and compare to headerend
+		if (headerEndLoc == 0) { //TODO: replace with find_first_of \r\n\r\n and compare to headerend (probably not relevant anymore)
+			// if HTTP version is 1.1, it *must* have a Host header, otherwise invalid
+			if (this->result.HttpVersion == "1.1") {
+				auto hostIter = this->result.Headers.find("host");
+				if (hostIter == this->result.Headers.end()) {
+					this->resultState = HttpParserResultState::INVALID;
+					return;
+				}
+			}
 			this->state = HttpParserState::BODY;
 			// Remove from buffer the CRLF that signifies the end of headers
 			this->buffer.erase(0, 2);
@@ -289,23 +306,41 @@ void HttpParser::parseBody() {
 	}
 }
 
-bool HttpParser::isUnrepeatableHeader(std::string headerName) {
+bool HttpParser::isUnrepeatableHeader(const std::string &headerName) {
 	return (headerName == "host"
 		||headerName == "content-length"
 		|| headerName == "content-type");
 }
 
-bool HttpParser::isRecognizedHeader(std::string headerName) {
+bool HttpParser::isRecognizedHeader(const std::string &headerName) {
 	return (headerName == "host"
 		||headerName == "content-length"
 		|| headerName == "content-type"
 		|| headerName == "transfer-encoding");
 }
 
-// Checks whether a given character is allowed in a HTTP path
-bool HttpParser::isValidHttpPathChar(char c) {
+// Checks whether a given character is allowed in a HTTP target
+bool HttpParser::isValidHttpTargetChar(char c) {
 	return std::isalnum(c)
 		|| HTTP_PATH_SPECIAL_CHARS.contains(c);
+}
+
+bool HttpParser::isValidHttpTarget(std::string_view sv) {
+	std::size_t len = sv.length();
+
+	if (len < 1) return false;
+	if (sv[0] != '/') return false;
+	for (std::size_t i = 0; i < len; i++) {
+		if (!isValidHttpTargetChar(sv[i])) return false;
+		if (sv[i] == '%') {
+			if (i + 2 >= len) return false;
+			if (!WSNumbers::IsHexDigit(sv[i + 1]) || !WSNumbers::IsHexDigit(sv[i + 2])) return false;
+			i += 2;
+		}
+	}
+	//TODO: Once we had a max path length defined somewhere, double check that it's already enforced in
+	// the parsePath function. If not, do it here
+	return true;
 }
 
 // Checks if a character is one that is allowed in a HTTP header name
@@ -323,7 +358,7 @@ bool HttpParser::isFieldValueChar(unsigned char c)
 }
 
 // Checks if a string is a valid HTTP header name
-bool HttpParser::isValidHeaderName(std::string s) {
+bool HttpParser::isValidHeaderName(const std::string &s) {
 	for (unsigned char c : s) {
 		if (!isTchar(c)) return false;
 	}
@@ -331,7 +366,7 @@ bool HttpParser::isValidHeaderName(std::string s) {
 }
 
 // Checks if a string is a valid HTTP header value
-bool HttpParser::isValidHeaderValue(std::string s) {
+bool HttpParser::isValidHeaderValue(const std::string &s) {
 	for (unsigned char c : s) {
 		if (!isFieldValueChar(c)) return false;
 	}

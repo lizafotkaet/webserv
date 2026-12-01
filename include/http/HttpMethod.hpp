@@ -3,5 +3,6 @@ enum class HttpMethod {
 	INVALID,
 	GET,
 	POST,
-	DELETE
+	HEAD,
+	DELETE,
 };
