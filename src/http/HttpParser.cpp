@@ -4,11 +4,17 @@
 #include "http/HttpParser.hpp"
 #include "helpers/WSConvert.hpp"
 #include "helpers/WSNumbers.hpp"
+#include "config/WebservConfig.hpp"
 #include <iostream>
 #include <cstring>
 #include <optional>
 
-HttpParser::HttpParser() : state(HttpParserState::METHOD), bodyType(HttpParserBodyType::UNKNOWN) {}
+HttpParser::HttpParser() : state(HttpParserState::METHOD),
+						resultState(HttpParserResultState::UNFINISHED),
+						parsingStatusCode(HttpStatusCode::UNKNOWN),
+						bodyType(HttpParserBodyType::UNKNOWN),
+						contentLengthSet(false),
+						contentLength(0) {}
 
 // Takes parts of an HTTP request and builds them up into one string
 void HttpParser::AppendBytes(char bytes[]) { //TODO: Make it just use std::string lol
@@ -19,7 +25,8 @@ void HttpParser::AppendBytes(char bytes[]) { //TODO: Make it just use std::strin
 	this->tryContinueParsing();
 }
 
-void HttpParser::tryContinueParsing() { //TODO: implement the rest of parsing
+void HttpParser::tryContinueParsing() {
+	if (resultState == HttpParserResultState::INVALID) return;
 	switch (this->state) {
 		case HttpParserState::METHOD: this->parseMethod(); break;
 		case HttpParserState::PATH: this->parsePath(); break;
@@ -44,6 +51,7 @@ void HttpParser::parseMethod() {
 	else {
 		this->result.Method = HttpMethod::INVALID;
 		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::NOT_IMPLEMENTED;
 		return;
 	}
 	// This is only reached if the HTTP method is valid
@@ -72,8 +80,15 @@ void HttpParser::parsePath() {
 			else {
 				pathState = HttpParserResultState::INVALID;
 				this->resultState = HttpParserResultState::INVALID;
+				this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 			}
 			// Because end of the path is determined at this point, we can exit the loop here
+			break;
+		}
+		if (i == WebservConfig::MAX_HTTP_TARGET_SIZE) {
+			pathState = HttpParserResultState::INVALID;
+			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::URI_TOO_LONG;
 			break;
 		}
 		// Increase path size after the potential breaks, which excludes the trailing space in case of a valid path
@@ -85,6 +100,7 @@ void HttpParser::parsePath() {
 		std::string_view path(this->buffer.data(), pathSize);
 		if (!isValidHttpTarget(path)) {
 			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 			return;
 		}
 		std::size_t queryStart = path.find_first_of('?');
@@ -114,7 +130,10 @@ void HttpParser::parseHttpVersion() {
 		this->buffer.erase(0, 10); // remove the http method including the CRLF
 		this->parseHeader();
 	}
-	else this->resultState = HttpParserResultState::INVALID;
+	else {
+		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::UNSUPPORTED_VERSION;
+	}
 }
 
 void HttpParser::parseHeader() { //TODO: Check if maybe we just make the parse result state the return type of these parse functions instead
@@ -122,12 +141,13 @@ void HttpParser::parseHeader() { //TODO: Check if maybe we just make the parse r
 	// TODO: Also investigate std::string_view as it may be a more efficient way to do what we do in most parsing
 	std::size_t headerEndLoc = this->buffer.find("\r\n");
 	if (headerEndLoc != std::string::npos) {
-		if (headerEndLoc == 0) { //TODO: replace with find_first_of \r\n\r\n and compare to headerend (probably not relevant anymore)
+		if (headerEndLoc == 0) {
 			// if HTTP version is 1.1, it *must* have a Host header, otherwise invalid
 			if (this->result.HttpVersion == "1.1") {
 				auto hostIter = this->result.Headers.find("host");
 				if (hostIter == this->result.Headers.end()) {
 					this->resultState = HttpParserResultState::INVALID;
+					this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 					return;
 				}
 			}
@@ -139,8 +159,9 @@ void HttpParser::parseHeader() { //TODO: Check if maybe we just make the parse r
 		}
 		// +2 for the colon and space separating them, leading and trailing whitespace must be trimmed but we will count it towards max len
 		// this is only a quick sanity check and does not guarantee header and name both adhere to their max lengths
-		if (headerEndLoc > (HttpParser::HTTP_HEADER_NAME_MAXLEN + HttpParser::HTTP_HEADER_VALUE_MAXLEN + 2)) {
-			this->resultState = HttpParserResultState::INVALID; // TODO: Consider adding a "why is this invalid" because there's a lot of ways
+		if (headerEndLoc > (WebservConfig::MAX_HTTP_HEADER_NAME_SIZE + WebservConfig::MAX_HTTP_HEADER_VALUE_SIZE + 2)) {
+			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::HEADER_TOO_LARGE;
 			return;
 		}
 		// Find the colon in header to know where to split
@@ -148,9 +169,16 @@ void HttpParser::parseHeader() { //TODO: Check if maybe we just make the parse r
 		// If no colon found or it's the first character (empty header name), invalid
 		if (colonPos == std::string::npos || colonPos == 0) {
 			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 			return;
 		}
+		// TODO: these kinds of strings can definitely benefit from string_view
 		std::string headerName = this->buffer.substr(0, colonPos);
+		if (headerName.length() > WebservConfig::MAX_HTTP_HEADER_NAME_SIZE) {
+			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::HEADER_TOO_LARGE;
+			return;
+		}
 		// Inline tolower, suurely we won't need this elsewhere!
 		for (char& c : headerName)
 		{
@@ -171,9 +199,15 @@ void HttpParser::parseHeader() { //TODO: Check if maybe we just make the parse r
 			else
 				headerValue = headerValue.substr(skipLeadingSpace, skipTrailingSpace - skipLeadingSpace + 1);
 		}
+		if (headerValue.length() > WebservConfig::MAX_HTTP_HEADER_VALUE_SIZE) {
+			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::HEADER_TOO_LARGE;
+			return;
+		}
 		// Validate both the header name and the header value
 		if (!isValidHeaderName(headerName) || !isValidHeaderValue(headerValue)) {
 			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 			return;
 		}
 		// Try to insert the header name+value into the request's map
@@ -183,6 +217,7 @@ void HttpParser::parseHeader() { //TODO: Check if maybe we just make the parse r
 			// If it's one of the few headers that can not be repeated, mark request as invalid
 			if (isUnrepeatableHeader(headerName)) {
 				this->resultState = HttpParserResultState::INVALID;
+				this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 				return;
 			}
 			// If repeatable, just append the new value (comma-separated)
@@ -201,6 +236,7 @@ void HttpParser::setBodyType() {
 	// Invalid if both Content-Length and Transfer-Encoding are present
 	if (teIter != this->result.Headers.end() && clIter != this->result.Headers.end()) {
 		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 		return;
 	}
 	// Handle Transfer-Encoding
@@ -211,6 +247,7 @@ void HttpParser::setBodyType() {
 		}
 		else {
 			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 			return;
 		}
 	}
@@ -218,10 +255,15 @@ void HttpParser::setBodyType() {
 		std::optional<std::size_t> tryLen = WSConvert::TryParseNum<std::size_t>(clIter->second);
 		if (!tryLen) {
 			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 			return;
 		}
-		// TODO: Implement a "max content length" thing at some point and enforce it here?
 		this->contentLength = tryLen.value();
+		if (this->contentLength > WebservConfig::MAX_HTTP_BODY_SIZE) {
+			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::CONTENT_TOO_LARGE;
+			return;
+		}
 		this->bodyType = HttpParserBodyType::NORMAL;
 	}
 	else this->bodyType = HttpParserBodyType::EMPTY;
@@ -234,12 +276,12 @@ void HttpParser::parseChunkedBody() {
 	while (WSNumbers::IsHexDigit(this->buffer[index]))
 		index++;
 	// Valid chunk size found but the buffer is too small to hold the CRLF to end chunk size line
-	// TODO: Probably have a "max chunk size" thing at some point and enforce it here?
 	if (index == 0) {
 		// Could just be an incomplete chunk line, so exit out for now
 		if (buffer.length() == 0) return;
 		// If length wasn't 0 it means we just found some non-number character and it's invalid
 		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 		return;
 	}
 	if (this->buffer.length() < index + 2) return;
@@ -247,6 +289,7 @@ void HttpParser::parseChunkedBody() {
 	// TODO: Probably needs some "IsCRLF" helper function cus this is tedious
 	if (this->buffer[index] != '\r' || this->buffer[index + 1] != '\n') {
 		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 		return;
 	}
 	std::optional<std::size_t> tryChunkSize = WSConvert::TryParseNum<std::size_t>(this->buffer, 16, index);
@@ -255,6 +298,7 @@ void HttpParser::parseChunkedBody() {
 	// NOTE: The above todo is awkwardly placed and should go further down just cba rn
 	if (!tryChunkSize) {
 		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 		return;
 	}
 	if (tryChunkSize.value() == 0) {
@@ -267,6 +311,7 @@ void HttpParser::parseChunkedBody() {
 			// Not necessarily invalid here yet, we can wait for more!
 			if (this->buffer.length() < index + 4) return;
 			this->resultState = HttpParserResultState::INVALID;
+			this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 		}
 		return;
 	}
@@ -276,9 +321,15 @@ void HttpParser::parseChunkedBody() {
 	// Invalid if chunk does not end with CRLF
 	if (this->buffer[chunkEnd] != '\r' || this->buffer[chunkEnd + 1] != '\n') {
 		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 		return;
 	}
 	// Append the chunk to our result body
+	if (this->result.Body.length() + tryChunkSize.value() > WebservConfig::MAX_HTTP_BODY_SIZE) {
+		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::CONTENT_TOO_LARGE;
+		return;
+	}
 	this->result.Body += this->buffer.substr(index + 2, tryChunkSize.value());
 	// Remove from buffer the chunk length line and chunk itself
 	this->buffer.erase(0, index + 4 + tryChunkSize.value());

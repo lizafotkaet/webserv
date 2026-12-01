@@ -70,12 +70,12 @@ void HttpParseTesting(std::vector<std::string> args) {
 		bool feedRes = FeedFileInRandomParts(parser, file);
 		bool success = (int)parser.resultState == 1;
 		if (feedRes && success) {
-			if (filename.starts_with("ok")) std::cout << "✅ " << filename << "\r\n";
-			else std::cout << "⛔ " << filename << "\r\n";
+			if (filename.starts_with("ok")) std::cout << "✅ " << filename << "(" << (int)parser.parsingStatusCode << ")\r\n";
+			else std::cout << "⛔ " << filename << "(" << (int)parser.parsingStatusCode << ")\r\n";
 		}
 		else {
-			if (filename.starts_with("ok")) std::cout << "⛔ " << filename << "\r\n";
-			else std::cout << "✅ " << filename << "\r\n";
+			if (filename.starts_with("ok")) std::cout << "⛔ " << filename << "(" << (int)parser.parsingStatusCode << ")\r\n";
+			else std::cout << "✅ " << filename << "(" << (int)parser.parsingStatusCode << ")\r\n";
 		}
     };
 
