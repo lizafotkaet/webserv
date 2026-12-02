@@ -1,4 +1,5 @@
 #include "http/HttpParser.hpp"
+#include "config/WebservConfig.hpp"
 #include <iostream>
 #include <string>
 #include <vector>
@@ -97,7 +98,11 @@ void HttpParseTesting(std::vector<std::string> args) {
 }
 
 void ConfigParseTesting(std::vector<std::string> args) {
-	// Empty for now
+	if (args.size() != 1) {
+		std::cout << "Wrong args";
+		return;
+	}
+	WebservConfig config(args[0]);
 }
 
 int main(int argc, char** argv) {

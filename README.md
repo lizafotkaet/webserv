@@ -38,9 +38,16 @@ AI-generated table to help me keep track of what needs to be parsed in a certain
 - `...`: the previous item can repeat
 - `a | b`: one of the listed options
 
+## Notable decisions
+- Strings can have newline literals
+- Spaces (space/tab/newline) are "just" whitespace except when they separate words (eg "listen 80" needs a space)
+- Dumb shit like "listen 80\n\n;" is valid, the semicolon is on another line but still closes the directive fine
+- Simple directives (non-block) always MUST close with ;
+
+
 Below is yet another AI generated table of headers that webserv needs to support and how to store them.
 This is useful for me during HTTP parsing mostly
-## Request headers
+# Request headers
 
 Every header is stored in a generic map: names lowercased, repeated values comma-joined. CGI receives all of them as `HTTP_*` environment variables. The headers below are the ones webserv actively acts on.
 

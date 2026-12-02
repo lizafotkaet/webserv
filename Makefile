@@ -1,8 +1,8 @@
 NAME := webserv
 
 CXX := c++
-# TODO: add the Werror flag back
-CXXFLAGS := -Wall -Wextra -std=c++23
+# TODO: add the Werror flag back, remove g and fsanitize
+CXXFLAGS := -Wall -Wextra -std=c++23 -g -fsanitize=address,undefined
 
 INC_DIR := include
 SRC_DIR := src
