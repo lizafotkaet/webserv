@@ -21,7 +21,7 @@ class HttpParser {
 
 	// Used by the core loop to add received bytes onto the request string
 	HttpParser();
-	void AppendBytes(char bytes[]);
+	void AppendBytes(std::string_view);
 	private:
 	static bool isValidHttpTargetChar(char c);
 	static bool isValidHttpTarget(std::string_view sv);

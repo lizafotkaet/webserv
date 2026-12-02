@@ -48,8 +48,9 @@ bool FeedFileInRandomParts(HttpParser& parser, const std::string& path)
 			//std::cout << "Invalid request\r\n";
 			return false;
 		}
-		std::string part = data.substr(start, cut - start);
-		parser.AppendBytes(part.data());
+		data.substr(start, cut - start);
+		std::string_view part(data.begin() + start, data.begin() + cut);
+		parser.AppendBytes(part);
 		start = cut;
 	}
 	return true;
