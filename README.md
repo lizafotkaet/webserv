@@ -72,6 +72,8 @@ Parse it: read root into your server config struct, and into each location struc
 Use it: when handling a request, find the matching location, then build path = root + uri. Then stat() that path: if it's a directory, try index or autoindex, and if it doesn't exist, send a 404.
 Security: reject URIs containing .. (for example GET /../../etc/passwd). Otherwise people can read files outside www. Evaluators often test this.
 
+!!! there must be a default config file if none is provided
+
 !!! ------------------------ <\ON CONFIG:> ----------------------
 
 

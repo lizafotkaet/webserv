@@ -6,7 +6,7 @@
 class Server{
 	public :
 
-		explicit Server(const std::vector<ServerConfig>& configs); // explicit cause 1 arg, making servers eggspensive
+		explicit Server(const std::vector<ServerConfig> configs); // explicit cause 1 arg, making servers eggspensive
 		~Server();
 		Server(const Server&) = delete;
 		Server& operator=(const Server&) = delete;
