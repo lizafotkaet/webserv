@@ -32,6 +32,7 @@ private:
 	std::vector<const ServerConfig*>    m_Configs;   // server blocks for the socket that accepted us
 	State                               m_State;
 	time_t                              m_LastActivity;
+	HttpParser							m_Parser;
 
 	std::string                         m_ReadBuffer;
 	std::string                         m_WriteBuffer;

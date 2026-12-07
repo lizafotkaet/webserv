@@ -24,7 +24,7 @@ const ServerConfig& Client::getConfig() const{
 }
 
 bool Client::onReadable(){
-	char buf[8192];
+	char buf[8192]{};
 	ssize_t n = recv(m_Fd, buf, sizeof(buf), 0);
 
 	// 0 = client closed the connection, -1 = error.
@@ -36,8 +36,8 @@ bool Client::onReadable(){
 	m_ReadBuffer.append(buf, n);
 
 	// TODO: replace this with your HTTP parser:
-	//   parser.feed(buf, n);
-	//   if (parser.isComplete()) handleRequest();
+	m_Parser.AppendBytes(buf);
+	if (m_Parser.resultState == HttpParserResultState::VALID) handleRequest();
 	//   if (parser.hasError())   setResponse(errorResponse(parser.errorCode()));
 	if (m_ReadBuffer.find("\r\n\r\n") != std::string::npos)
 		handleRequest();

@@ -4,7 +4,7 @@
 #include "http/HttpParser.hpp"
 #include <iostream>
 
-HttpParser::HttpParser() : state(HttpParserState::METHOD) {}
+HttpParser::HttpParser() : state(HttpParserState::METHOD), resultState(HttpParserResultState::UNFINISHED) {}
 
 // Takes parts of an HTTP request and builds them up into one string
 void HttpParser::AppendBytes(char bytes[]) { //TODO: Make it just use std::string lol
