@@ -35,12 +35,25 @@ bool Client::onReadable(){
 	m_LastActivity = std::time(nullptr);
 	m_ReadBuffer.append(buf, n);
 
-	// TODO: replace this with your HTTP parser:
-	m_Parser.AppendBytes(buf);
-	if (m_Parser.resultState == HttpParserResultState::VALID) handleRequest();
-	//   if (parser.hasError())   setResponse(errorResponse(parser.errorCode()));
-	if (m_ReadBuffer.find("\r\n\r\n") != std::string::npos)
+	// Give the parser exactly the n bytes we got (buf has no '\0' at the end)
+	m_Parser.AppendBytes(std::string_view(buf, n));
+
+	if (m_Parser.resultState == HttpParserResultState::VALID) {
 		handleRequest();
+	}
+	else if (m_Parser.resultState == HttpParserResultState::INVALID) {
+		// Temporary error response until real error pages exist
+		int code = static_cast<int>(m_Parser.parsingStatusCode);
+		if (code == 0)
+			code = 400;
+		std::string body = "Error " + std::to_string(code) + "\n";
+		setResponse(
+			"HTTP/1.0 " + std::to_string(code) + " Error\r\n"
+			"Content-Type: text/plain\r\n"
+			"Content-Length: " + std::to_string(body.size()) + "\r\n"
+			"\r\n" + body);
+	}
+	// UNFINISHED: do nothing, wait for the next recv()
 
 	return true;
 }

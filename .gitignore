@@ -77,3 +77,11 @@ tester
 !**/server/
 !**/client/
 !**/webserv
+
+minitests/
+webserv
+examples/reqs/
+.vscode/
+
+# Keep .http files byte-for-byte so we don't corrupt them
+*.http -text

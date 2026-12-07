@@ -1,39 +1,28 @@
-NAME = webserv
+NAME := webserv
 
-CXX = c++
-CXXFLAGS = -Wall -Wextra -std=c++23
+CXX := c++
+# TODO: add the Werror flag back, remove g and fsanitize
+CXXFLAGS := -Wall -Wextra -std=c++23 -g -fsanitize=address,undefined
 
-SRCDIR = src
-OBJDIR = obj
+INC_DIR := include
+SRC_DIR := src
+BUILD_DIR := build
 
-# Include paths: all header folders + enum folder.
-# include/server is added because some files do #include "Server.h" directly.
-INCLUDES = -Iinclude -Iinclude/server -Ienum
-
-SRCS =	$(SRCDIR)/main.cpp \
-		$(SRCDIR)/client/Client_stuff.cpp \
-		$(SRCDIR)/http/HttpParser.cpp \
-		$(SRCDIR)/server/event_loop.cpp \
-		$(SRCDIR)/server/set_connection.cpp \
-		$(SRCDIR)/server/sockets.cpp
-
-OBJECTS = $(patsubst $(SRCDIR)/%.cpp, $(OBJDIR)/%.o, $(SRCS))
-DEPS = $(OBJECTS:.o=.d)
+SRCS := $(shell find $(SRC_DIR) -name '*.cpp')
+OBJS := $(SRCS:$(SRC_DIR)/%.cpp=$(BUILD_DIR)/%.o)
+DEPS := $(OBJS:.o=.d)
 
 all: $(NAME)
 
-$(NAME): $(OBJECTS)
-	$(CXX) $(CXXFLAGS) -o $(NAME) $(OBJECTS)
+$(NAME): $(OBJS)
+	$(CXX) $(CXXFLAGS) $^ -o $@
 
-# -MMD -MP generates .d files so header edits trigger a recompile
-$(OBJDIR)/%.o: $(SRCDIR)/%.cpp
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -MMD -MP -c $< -o $@
-
--include $(DEPS)
+	$(CXX) $(CXXFLAGS) -I$(INC_DIR) -MMD -MP -c $< -o $@
 
 clean:
-	rm -rf $(OBJDIR)
+	rm -rf $(BUILD_DIR)
 
 fclean: clean
 	rm -f $(NAME)
@@ -41,3 +30,8 @@ fclean: clean
 re: fclean all
 
 .PHONY: all clean fclean re
+
+-include $(DEPS)
+
+# Woo Claude generated Makefile because I will never learn how these work
+# TODO: Towards the end of the project, specify all the files one by one rather than relying on just taking everything in the folder

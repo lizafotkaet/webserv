@@ -21,9 +21,9 @@
 
 #include "http/HttpParser.hpp"
 #include "http/HttpRequest.hpp"
-#include "../enum/http/HttpMethod.hpp"
-#include "../enum/http/HttpParserResultState.hpp"
-#include "../enum/http/HttpParserState.hpp"
+#include "http/HttpMethod.hpp"
+#include "http/HttpParserResultState.hpp"
+#include "http/HttpParserState.hpp"
 #include "config/ListenAddress.hpp"
 #include "config/LocationConfig.hpp"
 #include "config/ServerConfig.hpp"

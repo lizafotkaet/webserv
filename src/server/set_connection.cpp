@@ -1,8 +1,8 @@
-#include "Server.h"
+#include "server/Server.h"
 
 // ---------- construction ----------
 
-Server::Server(const std::vector<ServerConfig> configs)
+Server::Server(const std::vector<ServerConfig>& configs)
 	: m_Configs(configs), m_EpollFd(-1), m_Running(false)
 {
 	m_EpollFd = epoll_create(1);
