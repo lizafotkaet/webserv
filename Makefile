@@ -12,6 +12,7 @@ INCLUDES = -Iinclude -Iinclude/server -Ienum
 
 SRCS =	$(SRCDIR)/main.cpp \
 		$(SRCDIR)/client/Client_stuff.cpp \
+		$(SRCDIR)/http/HttpParser.cpp \
 		$(SRCDIR)/server/event_loop.cpp \
 		$(SRCDIR)/server/set_connection.cpp \
 		$(SRCDIR)/server/sockets.cpp
