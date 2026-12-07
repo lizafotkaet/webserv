@@ -78,3 +78,19 @@ Security: reject URIs containing .. (for example GET /../../etc/passwd). Otherwi
 
 
 1. setting up the connection based on config
+
+
+
+
+FOR THE EVALS:
+
+Points evaluators often check
+• Why non-blocking? So one client can never freeze the server.
+• Why only one poll()? The subject requires it. Every read and write goes through that single loop, and you never read/write a socket without poll() saying it's ready first.
+• Why not check errno after read/write? With non-blocking I/O, "nothing available yet" isn't an error. You just wait for poll() to report the fd again. The subject forbids using errno to decide what to do after a read or write.
+• Is this multithreading? No. It's a single process and a single thread. It feels parallel because it switches between clients very fast and never waits idle. This is called I/O multiplexing.
+One-sentence version
+Synchronous means waiting for each task to finish before starting the next; asynchronous means starting tasks and handling whichever one is ready, which is what my server does with non-blocking sockets and a single poll() loop, so one slow client can't block the others.
+
+
+
