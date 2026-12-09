@@ -1,0 +1,17 @@
+#pragma once
+enum class ConfigDirective {
+	UNKNOWN,
+	SERVER,
+	LOCATION,
+	LISTEN,
+	SERVER_NAME,
+	ERROR_PAGE,
+	CLIENT_MAX_BODY_SIZE,
+	ROOT,
+	INDEX,
+	AUTOINDEX,
+	ALLOW_METHODS,
+	RETURN,
+	UPLOAD_STORE,
+	CGI,
+};
