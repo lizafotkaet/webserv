@@ -31,8 +31,9 @@ bool WebservConfig::parseConfigFile(const std::string& path) {
 	std::size_t lineCount = 1;
 
 	if (ConfigHelpers::findDirectiveStart(content, index, lineCount)) {
-		std::cout << "Found start at line " << lineCount << ", index " << index << " (" << content[index] << ")\r\n";
 		std::string_view direName = ConfigHelpers::getDirectiveName(content, index);
+		ConfigDirective dire = ConfigHelpers::getDirectiveFromName(direName);
+		if (dire == ConfigDirective::UNKNOWN) return false;
 		ConfigDirectiveType direType = ConfigHelpers::getDirectiveType(direName, ConfigDirectiveLevel::TOPLEVEL);
 	}
 	else std::cout << "Found non-directive character at line " << lineCount << ", index " << index << " (" << content[index] << ")\r\n";
