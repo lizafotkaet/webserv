@@ -39,4 +39,5 @@ private:
 	size_t                              m_BytesSent;
 
 	void                                handleRequest();
+	// void								buildResponse();
 };

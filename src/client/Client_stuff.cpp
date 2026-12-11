@@ -39,6 +39,9 @@ bool Client::onReadable(){
 	m_Parser.AppendBytes(std::string_view(buf, n));
 
 	if (m_Parser.resultState == HttpParserResultState::VALID) {
+		// std::cout << m_Parser.result.Method << ' ';
+		std::cout << m_Parser.result.Path << ' ';
+		std::cout << m_Parser.result.Query << '\n';
 		handleRequest();
 	}
 	else if (m_Parser.resultState == HttpParserResultState::INVALID) {
@@ -79,16 +82,50 @@ void Client::setResponse(const std::string& response)
 	m_State = WRITING;
 }
 
-// Temporary: echoes the request back so you can see what arrived.
-// This is where routing / GET / POST / DELETE / CGI will plug in.
+// The parser gave us a complete request: ask the router what to do, then do it.
 void Client::handleRequest()
 {
-	const ServerConfig& cfg = getConfig();
-	std::string body =
-		"Hello from webserv!\n"
-		"Server root: " + cfg.Root + "\n"
-		"\n--- Request received ---\n" + m_ReadBuffer;
+	const RouteResult route = Router::route(m_Parser.result, getConfig());
 
+	switch (route.action) {
+		case RouteAction::Redirect: {
+			std::string body = "Moved to " + route.redirectTarget + "\n";
+			setResponse(
+				"HTTP/1.0 " + std::to_string(route.statusCode) + " Redirect\r\n"
+				"Location: " + route.redirectTarget + "\r\n"
+				"Content-Type: text/plain\r\n"
+				"Content-Length: " + std::to_string(body.size()) + "\r\n"
+				"\r\n" + body);
+			return;
+		}
+		case RouteAction::Error: {
+			// TODO: use route.server->ErrorPages[route.statusCode] if it exists
+			std::string body = "Error " + std::to_string(route.statusCode) + "\n";
+			std::string allow = route.allowHeader.empty() ? "" : "Allow: " + route.allowHeader + "\r\n";
+			setResponse(
+				"HTTP/1.0 " + std::to_string(route.statusCode) + " Error\r\n"
+				+ allow +
+				"Content-Type: text/plain\r\n"
+				"Content-Length: " + std::to_string(body.size()) + "\r\n"
+				"\r\n" + body);
+			return;
+		}
+		// TODO: replace each of these with the real handler (GET file, autoindex, upload, delete, CGI)
+		case RouteAction::StaticFile:
+		case RouteAction::Autoindex:
+		case RouteAction::Upload:
+		case RouteAction::Delete:
+		case RouteAction::Cgi:
+			break;
+	}
+
+	// Temporary: show what the router decided
+	static const char* names[] = { "StaticFile", "Autoindex", "Redirect", "Upload", "Delete", "Cgi", "Error" };
+	std::string body =
+		std::string("action:   ") + names[static_cast<int>(route.action)] + "\n"
+		"uri:      " + route.uriPath + "\n"
+		"location: " + (route.location ? route.location->Path : "(none)") + "\n"
+		"fsPath:   " + route.fsPath + "\n";
 	setResponse(
 		"HTTP/1.0 200 OK\r\n"
 		"Content-Type: text/plain\r\n"

@@ -17,6 +17,7 @@
 #include <vector>
 #include <array>
 #include <cstring>
+#include <csignal>
 
 
 #include "http/HttpParser.hpp"
@@ -24,6 +25,7 @@
 #include "http/HttpMethod.hpp"
 #include "http/HttpParserResultState.hpp"
 #include "http/HttpParserState.hpp"
+#include "http/Router.h"
 #include "config/ListenAddress.hpp"
 #include "config/LocationConfig.hpp"
 #include "config/ServerConfig.hpp"
@@ -31,5 +33,4 @@
 #include "server/Client.h"
 #include "server/Server.h"
 #include "server/constants.h"
-#include <csignal>
 

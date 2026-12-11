@@ -107,6 +107,9 @@ void ConfigParseTesting(std::vector<std::string> args) {
 }
 
 // Temporary until the config parser is hooked up: swap this for WebservConfig(path).Configs
+
+
+//  NEXT STEP: GET THIS ONE TO WORKKKKKKKKK (at least a)
 static std::vector<ServerConfig> makeTestConfig()
 {
 	ServerConfig a;
@@ -123,7 +126,105 @@ static std::vector<ServerConfig> makeTestConfig()
 	b.Root = "./www2";
 	b.Index = "index.html";
 
-	return { a, b };
+	ServerConfig c; // an extra config so we have 2 ports on the same port but is okkkk we always pick the b one
+	c.Listens = { {"0.0.0.0", 9090}, {"0.0.0.0", 9090}};
+	c.ServerNames = {"other"};
+	c.ClientMaxBodySize = 1024 * 1024;
+	c.Root = "./www3";
+	c.Index = "index.html";
+
+	return { a, b, c};
+}
+
+
+// ai generated test:
+// ./webserv router   (run from the repo root, it uses the real ./www folder)
+// Builds a config by hand, throws fake requests at Router::route and checks the result.
+void RouterTesting(std::vector<std::string> args)
+{
+	(void)args;
+
+	ServerConfig server;
+	server.Root = "./www";
+	server.Index = "index.html";
+	server.ClientMaxBodySize = 1024 * 1024;
+
+	LocationConfig root;
+	root.Path = "/";
+	root.AllowedMethods = { "GET" };
+
+	LocationConfig old;
+	old.Path = "/old";
+	old.Redirect = std::make_pair(301, std::string("/new"));
+
+	LocationConfig files;
+	files.Path = "/files";
+	files.AllowedMethods = { "GET" };
+	files.Autoindex = true;
+
+	LocationConfig upload;
+	upload.Path = "/upload";
+	upload.AllowedMethods = { "POST", "DELETE" };
+	upload.UploadStore = "./www/uploads";
+	upload.ClientMaxBodySize = 10;
+
+	LocationConfig kapouet;   // location with its own root: prefix gets stripped
+	kapouet.Path = "/kapouet";
+	kapouet.Root = "./www/files";
+
+	server.Locations = { root, old, files, upload, kapouet };
+
+	static const char* names[] = { "StaticFile", "Autoindex", "Redirect", "Upload", "Delete", "Cgi", "Error" };
+
+	struct Test {
+		HttpMethod  method;
+		std::string path;
+		std::string body;
+		RouteAction expectAction;
+		int         expectCode;
+	};
+	std::vector<Test> tests = {
+		{ HttpMethod::GET,    "/",                       "", RouteAction::StaticFile, 200 },
+		{ HttpMethod::HEAD,   "/index.html",             "", RouteAction::StaticFile, 200 },
+		{ HttpMethod::GET,    "/nope.html",              "", RouteAction::Error,      404 },
+		{ HttpMethod::GET,    "/old/whatever",           "", RouteAction::Redirect,   301 },
+		{ HttpMethod::GET,    "/files",                  "", RouteAction::Redirect,   301 },
+		{ HttpMethod::GET,    "/files/",                 "", RouteAction::Autoindex,  200 },
+		{ HttpMethod::GET,    "/files/hello.txt",        "", RouteAction::StaticFile, 200 },
+		{ HttpMethod::GET,    "/kapouet/hello.txt",      "", RouteAction::StaticFile, 200 },
+		{ HttpMethod::POST,   "/files/hello.txt",        "", RouteAction::Error,      405 },
+		{ HttpMethod::DELETE, "/",                       "", RouteAction::Error,      405 },
+		{ HttpMethod::POST,   "/upload",                 "small", RouteAction::Upload, 200 },
+		{ HttpMethod::POST,   "/upload",                 "way too big body", RouteAction::Error, 413 },
+		{ HttpMethod::DELETE, "/upload/doesnotexist",    "", RouteAction::Error,      404 },
+		{ HttpMethod::GET,    "/uploads",                "", RouteAction::Redirect,   301 }, // "/uploads" is NOT "/upload"
+		{ HttpMethod::GET,    "/../../etc/passwd",       "", RouteAction::Error,      400 },
+		{ HttpMethod::GET,    "/files/%2e%2e/index.html","", RouteAction::StaticFile, 200 },
+		{ HttpMethod::GET,    "/%zz",                    "", RouteAction::Error,      400 },
+	};
+
+	int failed = 0;
+	for (const Test& t : tests) {
+		HttpRequest req;
+		req.Method = t.method;
+		req.Path = t.path;
+		req.Body = t.body;
+
+		RouteResult r = Router::route(req, server);
+		bool ok = r.action == t.expectAction && r.statusCode == t.expectCode;
+		if (!ok)
+			failed++;
+
+		std::cout << (ok ? "✅ " : "⛔ ") << t.path
+		          << "  ->  " << names[static_cast<int>(r.action)] << " " << r.statusCode
+		          << "  fs=" << r.fsPath;
+		if (!r.redirectTarget.empty()) std::cout << "  location=" << r.redirectTarget;
+		if (!r.allowHeader.empty())    std::cout << "  allow=" << r.allowHeader;
+		if (!ok)
+			std::cout << "   (expected " << names[static_cast<int>(t.expectAction)] << " " << t.expectCode << ")";
+		std::cout << "\n";
+	}
+	std::cout << (tests.size() - failed) << "/" << tests.size() << " passed\n";
 }
 
 /*
@@ -169,6 +270,7 @@ int main(int argc, char** argv) {
 	if (testName == "http_parse") HttpParseTesting(args);
 	else if (testName == "config_parse") ConfigParseTesting(args);
 	else if (testName == "server") return ServerTesting(args);
+	else if (testName == "router") RouterTesting(args);
 	// Add more "else if" statements here with different names and function calls to test your own stuff :)
 	// "args" will hold any arguments beyond the name, so pass those if you need 'em
 	// eg: ./webserv config_parse path/to/config/config.txt
