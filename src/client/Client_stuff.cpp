@@ -1,4 +1,5 @@
 #include "includes.h"
+#include "http/HttpResponseBuilder.hpp"
 
 Client::Client(int fd, const std::vector<const ServerConfig*>& configs)
 	: m_Fd(fd), m_Configs(configs), m_State(READING),
@@ -45,16 +46,9 @@ bool Client::onReadable(){
 		handleRequest();
 	}
 	else if (m_Parser.resultState == HttpParserResultState::INVALID) {
-		// Temporary error response until real error pages exist
-		int code = static_cast<int>(m_Parser.parsingStatusCode);
-		if (code == 0)
-			code = 400;
-		std::string body = "Error " + std::to_string(code) + "\n";
-		setResponse(
-			"HTTP/1.0 " + std::to_string(code) + " Error\r\n"
-			"Content-Type: text/plain\r\n"
-			"Content-Length: " + std::to_string(body.size()) + "\r\n"
-			"\r\n" + body);
+		auto code = m_Parser.parsingStatusCode;
+		if (code == HttpStatusCode::UNKNOWN) code = HttpStatusCode::BAD_REQUEST;
+		setResponse(HttpResponseBuilder::BuildError(code, getConfig()).Serialize(false));
 	}
 	// UNFINISHED: do nothing, wait for the next recv()
 
@@ -101,13 +95,10 @@ void Client::handleRequest()
 		case RouteAction::Error: {
 			// TODO: use route.server->ErrorPages[route.statusCode] if it exists
 			std::string body = "Error " + std::to_string(route.statusCode) + "\n";
+			// TODO: Ask Lisa what Allow is for and if we still need it
 			std::string allow = route.allowHeader.empty() ? "" : "Allow: " + route.allowHeader + "\r\n";
-			setResponse(
-				"HTTP/1.0 " + std::to_string(route.statusCode) + " Error\r\n"
-				+ allow +
-				"Content-Type: text/plain\r\n"
-				"Content-Length: " + std::to_string(body.size()) + "\r\n"
-				"\r\n" + body);
+			setResponse(HttpResponseBuilder::BuildError(
+				static_cast<HttpStatusCode>(route.statusCode), getConfig()).Serialize(false));
 			return;
 		}
 		// TODO: replace each of these with the real handler (GET file, autoindex, upload, delete, CGI)
@@ -121,14 +112,19 @@ void Client::handleRequest()
 
 	// Temporary: show what the router decided
 	static const char* names[] = { "StaticFile", "Autoindex", "Redirect", "Upload", "Delete", "Cgi", "Error" };
-	std::string body =
-		std::string("action:   ") + names[static_cast<int>(route.action)] + "\n"
-		"uri:      " + route.uriPath + "\n"
-		"location: " + (route.location ? route.location->Path : "(none)") + "\n"
-		"fsPath:   " + route.fsPath + "\n";
-	setResponse(
-		"HTTP/1.0 200 OK\r\n"
-		"Content-Type: text/plain\r\n"
-		"Content-Length: " + std::to_string(body.size()) + "\r\n"
-		"\r\n" + body);
+	if (route.action != RouteAction::StaticFile) {
+		std::string body =
+			std::string("action:   ") + names[static_cast<int>(route.action)] + "\n"
+			"uri:      " + route.uriPath + "\n"
+			"location: " + (route.location ? route.location->Path : "(none)") + "\n"
+			"fsPath:   " + route.fsPath + "\n";
+		setResponse(
+			"HTTP/1.0 200 OK\r\n"
+			"Content-Type: text/plain\r\n"
+			"Content-Length: " + std::to_string(body.size()) + "\r\n"
+			"\r\n" + body);
+	}
+	else {
+		setResponse(HttpResponseBuilder::Build(route, m_Parser.result).Serialize(false));
+	}
 }
