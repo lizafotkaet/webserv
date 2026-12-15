@@ -47,3 +47,37 @@ std::optional<std::string> GeneralHelpers::ReadFile(const std::string& path)
 		return std::nullopt;
 	return contents.str();
 }
+
+std::string GeneralHelpers::EscapeHtml(std::string_view in)
+{
+	std::string out;
+	out.reserve(in.size());
+	for (char c : in) {
+		switch (c) {
+			case '&': out += "&amp;"; break;
+			case '<': out += "&lt;"; break;
+			case '>': out += "&gt;"; break;
+			case '"': out += "&quot;"; break;
+			case '\'': out += "&#39;"; break;
+			default: out += c;
+		}
+	}
+	return out;
+}
+
+std::string GeneralHelpers::UrlEncode(std::string_view in)
+{
+	static const char hex[] = "0123456789ABCDEF";
+	std::string out;
+	out.reserve(in.size());
+	for (unsigned char c : in) {
+		if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
+			out += static_cast<char>(c);
+		else {
+			out += '%';
+			out += hex[c >> 4];
+			out += hex[c & 0x0F];
+		}
+	}
+	return out;
+}

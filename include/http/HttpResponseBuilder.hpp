@@ -10,4 +10,5 @@ class HttpResponseBuilder {
 	static std::string_view mimeType(const std::string& path);
 	static HttpResponse buildStaticFile(const RouteResult& rr);
 	static HttpResponse buildRedirect(const RouteResult& rr);
+	static HttpResponse buildAutoindex(const RouteResult& rr);
 };

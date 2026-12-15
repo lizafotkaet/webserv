@@ -125,6 +125,11 @@ static std::vector<ServerConfig> makeTestConfig()
 	redirect.Redirect = std::make_pair(302, std::string("/"));
 	a.Locations.push_back(redirect);
 
+	LocationConfig files;
+	files.Path = "/files";
+	files.Autoindex = true;
+	a.Locations.push_back(files);
+
 	ServerConfig b;
 	b.Listens = { {"0.0.0.0", 9090} };
 	b.ClientMaxBodySize = 1024 * 1024;

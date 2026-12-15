@@ -15,6 +15,7 @@ HttpResponse HttpResponseBuilder::Build(const RouteResult& rr, const HttpRequest
 			return errResponse;
 		}
 		case RouteAction::Redirect: return buildRedirect(rr);
+		case RouteAction::Autoindex: return buildAutoindex(rr);
 		default: return BuildError(HttpStatusCode::NOT_IMPLEMENTED, *rr.server);
 	}
 }
@@ -98,5 +99,36 @@ HttpResponse HttpResponseBuilder::buildRedirect(const RouteResult& rr) {
 	HttpResponse res;
 	res.StatusCode = static_cast<HttpStatusCode>(rr.statusCode);
 	res.Headers.try_emplace("location", rr.redirectTarget);
+	return res;
+}
+
+HttpResponse HttpResponseBuilder::buildAutoindex(const RouteResult& rr) {
+	std::error_code ec;
+	std::filesystem::directory_iterator iter(rr.fsPath, ec);
+	if (ec) return BuildError(HttpStatusCode::FORBIDDEN, *rr.server);
+	std::string escapedUriPath = GeneralHelpers::EscapeHtml(rr.uriPath);
+	HttpResponse res;
+	res.StatusCode = static_cast<HttpStatusCode>(rr.statusCode);
+	res.Body = "<html><head><title>Index of "
+						+ escapedUriPath + "</title></head><body><h1>Index of " + escapedUriPath
+						+ "</h1><ul><li><a href=\"../\">../</a></li>";
+	for (;
+		!ec && iter != std::filesystem::directory_iterator();
+		iter.increment(ec)) {
+			const std::filesystem::directory_entry& entry = *iter;
+			std::string name = entry.path().filename().string();
+			std::string urlName = GeneralHelpers::UrlEncode(name);
+			std::string htmlName = GeneralHelpers::EscapeHtml(name);
+			std::error_code ec2;
+			bool isDir = entry.is_directory(ec2);
+			if (isDir) {
+				urlName += "/";
+				htmlName += "/";
+			}
+			if ((!isDir && !entry.is_regular_file(ec2)) || name.starts_with('.')) continue;
+			res.Body += "<li><a href=\"" + urlName + "\">" + htmlName + "</a></li>";
+	}
+	res.Body += "</ul></body></html>";
+	res.Headers.emplace("content-type", "text/html");
 	return res;
 }
