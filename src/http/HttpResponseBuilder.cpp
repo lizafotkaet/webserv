@@ -1,31 +1,52 @@
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <unordered_map>
 #include "http/HttpResponseBuilder.hpp"
 #include "helpers/GeneralHelpers.hpp"
 
 HttpResponse HttpResponseBuilder::Build(const RouteResult& rr, const HttpRequest& hr) {
 	switch (rr.action) {
-		case RouteAction::StaticFile: return buildStaticFile(rr); break;
+		case RouteAction::StaticFile: return buildStaticFile(rr);
+		case RouteAction::Error: {
+			HttpResponse errResponse = BuildError(static_cast<HttpStatusCode>(rr.statusCode), *rr.server);
+			if (rr.statusCode == 405)
+				errResponse.Headers.try_emplace("allow", rr.allowHeader);
+			return errResponse;
+		}
+		case RouteAction::Redirect: return buildRedirect(rr);
+		default: return BuildError(HttpStatusCode::NOT_IMPLEMENTED, *rr.server);
 	}
 }
 
-HttpResponse HttpResponseBuilder::BuildError(HttpStatusCode sc, const ServerConfig& conf) {
-	//TODO: read ErrorPages first
-	//TODO: questions about ErrorPages: are the paths full paths or do I need to do shit?
+HttpResponse HttpResponseBuilder::BuildError(HttpStatusCode sc, const ServerConfig& conf, bool noLookup) {
 	int code = static_cast<int>(sc);
-	std::string html = "<html><head><title>Error " + std::to_string(code) + "</title></head><body><h1>Error " 
-	+ std::to_string(code) + " - " + std::string(GeneralHelpers::HttpStatusReason(sc))
-	+ "</h1><p>Sorry!</p></body></html>";
-	
+	auto errorPagePath = conf.ErrorPages.find(code);
 	HttpResponse res;
 	res.StatusCode = sc;
-	res.Body = html;
-	res.Headers.emplace("content-type", "text/html");
+	if (errorPagePath == conf.ErrorPages.end()
+	|| errorPagePath->second.find_first_not_of('/') == std::string::npos
+	|| noLookup) {
+		std::string html = "<html><head><title>Error " + std::to_string(code) + "</title></head><body><h1>Error " 
+		+ std::to_string(code) + " - " + std::string(GeneralHelpers::HttpStatusReason(sc))
+		+ "</h1><p>Sorry!</p></body></html>";
+		res.Body = html;
+		res.Headers.emplace("content-type", "text/html");
+	}
+	else {
+		std::string_view path = errorPagePath->second;
+		if (path.starts_with("/")) path = path.substr(path.find_first_not_of('/'));
+		std::filesystem::path fullPath = std::filesystem::path(conf.Root) / path;
+		std::error_code ec;
+		bool isFile = std::filesystem::is_regular_file(fullPath, ec);
+		if (!isFile) return BuildError(sc, conf, true);
+		std::optional<std::string> fileContents = GeneralHelpers::ReadFile(fullPath);
+		if (!fileContents) return BuildError(sc, conf, true);
+		res.Body = std::move(*fileContents);
+		res.Headers.try_emplace("content-type", mimeType(fullPath));
+	}
 	return res;
 }
-
-#include <filesystem>
-#include <string>
-#include <string_view>
-#include <unordered_map>
 
 std::string_view HttpResponseBuilder::mimeType(const std::string& path)
 {
@@ -67,9 +88,15 @@ HttpResponse HttpResponseBuilder::buildStaticFile(const RouteResult& rr) {
 	std::optional<std::string> fileContents = GeneralHelpers::ReadFile(rr.fsPath);
 	if (!fileContents) return BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, *rr.server);
 	HttpResponse res;
-	res.Body = res.Body = std::move(*fileContents);
+	res.Body = std::move(*fileContents);
 	res.StatusCode = HttpStatusCode::OK;
-	auto [ptr, success] = res.Headers.try_emplace("content-type", mimeType(rr.fsPath));
-	if (!success) return BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, *rr.server);
+	res.Headers.try_emplace("content-type", mimeType(rr.fsPath));
+	return res;
+}
+
+HttpResponse HttpResponseBuilder::buildRedirect(const RouteResult& rr) {
+	HttpResponse res;
+	res.StatusCode = static_cast<HttpStatusCode>(rr.statusCode);
+	res.Headers.try_emplace("location", rr.redirectTarget);
 	return res;
 }

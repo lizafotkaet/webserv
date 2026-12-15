@@ -1,3 +1,5 @@
+#pragma once
+
 #include "http/HttpRequest.hpp"
 #include "http/HttpStatusCode.hpp"
 

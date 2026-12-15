@@ -120,6 +120,11 @@ static std::vector<ServerConfig> makeTestConfig()
 	a.Index = "index.html";
 	a.ErrorPages[404] = "/errors/404.html";
 
+	LocationConfig redirect;
+	redirect.Path = "/redirect";
+	redirect.Redirect = std::make_pair(302, std::string("/"));
+	a.Locations.push_back(redirect);
+
 	ServerConfig b;
 	b.Listens = { {"0.0.0.0", 9090} };
 	b.ClientMaxBodySize = 1024 * 1024;

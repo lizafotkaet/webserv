@@ -80,51 +80,5 @@ void Client::setResponse(const std::string& response)
 void Client::handleRequest()
 {
 	const RouteResult route = Router::route(m_Parser.result, getConfig());
-
-	switch (route.action) {
-		case RouteAction::Redirect: {
-			std::string body = "Moved to " + route.redirectTarget + "\n";
-			setResponse(
-				"HTTP/1.0 " + std::to_string(route.statusCode) + " Redirect\r\n"
-				"Location: " + route.redirectTarget + "\r\n"
-				"Content-Type: text/plain\r\n"
-				"Content-Length: " + std::to_string(body.size()) + "\r\n"
-				"\r\n" + body);
-			return;
-		}
-		case RouteAction::Error: {
-			// TODO: use route.server->ErrorPages[route.statusCode] if it exists
-			std::string body = "Error " + std::to_string(route.statusCode) + "\n";
-			// TODO: Ask Lisa what Allow is for and if we still need it
-			std::string allow = route.allowHeader.empty() ? "" : "Allow: " + route.allowHeader + "\r\n";
-			setResponse(HttpResponseBuilder::BuildError(
-				static_cast<HttpStatusCode>(route.statusCode), getConfig()).Serialize(false));
-			return;
-		}
-		// TODO: replace each of these with the real handler (GET file, autoindex, upload, delete, CGI)
-		case RouteAction::StaticFile:
-		case RouteAction::Autoindex:
-		case RouteAction::Upload:
-		case RouteAction::Delete:
-		case RouteAction::Cgi:
-			break;
-	}
-
-	// Temporary: show what the router decided
-	static const char* names[] = { "StaticFile", "Autoindex", "Redirect", "Upload", "Delete", "Cgi", "Error" };
-	if (route.action != RouteAction::StaticFile) {
-		std::string body =
-			std::string("action:   ") + names[static_cast<int>(route.action)] + "\n"
-			"uri:      " + route.uriPath + "\n"
-			"location: " + (route.location ? route.location->Path : "(none)") + "\n"
-			"fsPath:   " + route.fsPath + "\n";
-		setResponse(
-			"HTTP/1.0 200 OK\r\n"
-			"Content-Type: text/plain\r\n"
-			"Content-Length: " + std::to_string(body.size()) + "\r\n"
-			"\r\n" + body);
-	}
-	else {
-		setResponse(HttpResponseBuilder::Build(route, m_Parser.result).Serialize(false));
-	}
+	setResponse(HttpResponseBuilder::Build(route, m_Parser.result).Serialize(false));
 }

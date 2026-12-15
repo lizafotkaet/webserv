@@ -5,8 +5,9 @@
 class HttpResponseBuilder {
 	public:
 	static HttpResponse Build(const RouteResult& rr, const HttpRequest& hr);
-	static HttpResponse BuildError(HttpStatusCode sc, const ServerConfig& conf);
+	static HttpResponse BuildError(HttpStatusCode sc, const ServerConfig& conf, bool noLookup = false);
 	private:
 	static std::string_view mimeType(const std::string& path);
 	static HttpResponse buildStaticFile(const RouteResult& rr);
+	static HttpResponse buildRedirect(const RouteResult& rr);
 };
