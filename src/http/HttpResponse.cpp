@@ -16,13 +16,14 @@ std::string HttpResponse::Serialize(bool headOnly) const {
 		resp += name + ": " + value + "\r\n";
 	}
 	// Add calculated content-length, CGI could be lying/wrong about theirs so we do it
-	resp += "content-length: " + std::to_string(contentLength) + "\r\n";
+	if (StatusCode != HttpStatusCode::NO_CONTENT)
+		resp += "content-length: " + std::to_string(contentLength) + "\r\n";
 	// We don't support keep-alive, so we always add close
 	resp += "connection: close\r\n";
 	// End headers with CRLF
 	resp += "\r\n";
 
-	// Add body only if it wasn't a HEAD request
-	if (!headOnly) resp += Body;
+	// Add body only if it wasn't a HEAD request (or 204)
+	if (!headOnly && StatusCode != HttpStatusCode::NO_CONTENT) resp += Body;
 	return resp;
 }

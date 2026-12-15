@@ -11,4 +11,5 @@ class HttpResponseBuilder {
 	static HttpResponse buildStaticFile(const RouteResult& rr);
 	static HttpResponse buildRedirect(const RouteResult& rr);
 	static HttpResponse buildAutoindex(const RouteResult& rr);
+	static HttpResponse buildDelete(const RouteResult& rr);
 };

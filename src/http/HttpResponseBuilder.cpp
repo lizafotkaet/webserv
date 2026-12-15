@@ -16,6 +16,7 @@ HttpResponse HttpResponseBuilder::Build(const RouteResult& rr, const HttpRequest
 		}
 		case RouteAction::Redirect: return buildRedirect(rr);
 		case RouteAction::Autoindex: return buildAutoindex(rr);
+		case RouteAction::Delete: return buildDelete(rr);
 		default: return BuildError(HttpStatusCode::NOT_IMPLEMENTED, *rr.server);
 	}
 }
@@ -105,7 +106,7 @@ HttpResponse HttpResponseBuilder::buildRedirect(const RouteResult& rr) {
 HttpResponse HttpResponseBuilder::buildAutoindex(const RouteResult& rr) {
 	std::error_code ec;
 	std::filesystem::directory_iterator iter(rr.fsPath, ec);
-	if (ec) return BuildError(HttpStatusCode::FORBIDDEN, *rr.server);
+	if (ec) return BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, *rr.server);
 	std::string escapedUriPath = GeneralHelpers::EscapeHtml(rr.uriPath);
 	HttpResponse res;
 	res.StatusCode = static_cast<HttpStatusCode>(rr.statusCode);
@@ -130,5 +131,15 @@ HttpResponse HttpResponseBuilder::buildAutoindex(const RouteResult& rr) {
 	}
 	res.Body += "</ul></body></html>";
 	res.Headers.emplace("content-type", "text/html");
+	return res;
+}
+
+HttpResponse HttpResponseBuilder::buildDelete(const RouteResult& rr) {
+	std::error_code ec;
+	bool removed = std::filesystem::remove(rr.fsPath, ec);
+	if (ec) return BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, *rr.server);
+	if (!removed) return BuildError(HttpStatusCode::NOT_FOUND, *rr.server);
+	HttpResponse res;
+	res.StatusCode = HttpStatusCode::NO_CONTENT;
 	return res;
 }
