@@ -119,6 +119,10 @@ static std::vector<ServerConfig> makeTestConfig()
 	a.Root = "./www";
 	a.Index = "index.html";
 	a.ErrorPages[404] = "/errors/404.html";
+	LocationConfig root;
+	root.Path = "/";
+	root.AllowedMethods = {"GET"};
+	a.Locations = {root};
 
 	ServerConfig b;
 	b.Listens = { {"0.0.0.0", 9090} };
