@@ -17,6 +17,7 @@ HttpResponse HttpResponseBuilder::Build(const RouteResult& rr, const HttpRequest
 		case RouteAction::Redirect: return buildRedirect(rr);
 		case RouteAction::Autoindex: return buildAutoindex(rr);
 		case RouteAction::Delete: return buildDelete(rr);
+		// case RouteAction::CGI return buildCGI(rr);
 		default: return BuildError(HttpStatusCode::NOT_IMPLEMENTED, *rr.server);
 	}
 }

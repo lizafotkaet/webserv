@@ -119,6 +119,11 @@ static std::vector<ServerConfig> makeTestConfig()
 	a.Root = "./www";
 	a.Index = "index.html";
 	a.ErrorPages[404] = "/errors/404.html";
+	LocationConfig root;
+	root.Path = "/";
+	root.AllowedMethods = {"GET"};
+	a.Locations = {root};
+	root.CgiHandlers[".py"] = "/usr/bin/python3";
 
 	LocationConfig redirect;
 	redirect.Path = "/redirect";
