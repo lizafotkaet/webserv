@@ -21,7 +21,7 @@ class Server{
 		// listening fd -> server blocks that listen on that host:port
 		std::map<int, std::vector<const ServerConfig*>>      m_Listeners;
 		// client fd -> client
-		std::map<int, std::unique_ptr<Client>>               m_Clients;
+		std::map<int, Client>               				m_Clients;
 		// cgi pipes fd's
 		std::map<int, int>									m_CgiFds;
 

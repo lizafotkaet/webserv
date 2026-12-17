@@ -158,7 +158,7 @@ void Server::acceptClient(int listenFd)
 		close(fd);
 		return;
 	}
-	m_Clients[fd] = std::make_unique<Client>(fd, m_Listeners[listenFd]);
+	m_Clients.try_emplace(fd, fd, m_Listeners[listenFd]);
 }
 
 void Server::handleClientEvent(int fd, uint32_t events)
@@ -166,7 +166,7 @@ void Server::handleClientEvent(int fd, uint32_t events)
 	auto it = m_Clients.find(fd);
 	if (it == m_Clients.end())
 		return ;   // already closed earlier in this batch of events
-	Client& client{*it->second};
+	Client& client{it->second};
 
 	if (events & (EPOLLERR | EPOLLHUP))
 		return closeClient(fd);

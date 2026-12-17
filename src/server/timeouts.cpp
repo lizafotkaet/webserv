@@ -9,13 +9,13 @@ void Server::checkTimeouts()
 
 	for (auto& [fd, client] : m_Clients)
 	{
-		switch (client->getState())
+		switch (client.getState())
 		{
 			case Client::READING:
 				// Client too slow sending the request: 408, close once it's sent
-				if (now - client->getLastActivity() >= CLIENT_TIMEOUT)
+				if (now - client.getLastActivity() >= CLIENT_TIMEOUT)
 				{
-					client->onTimeout();
+					client.onTimeout();
 					epollMod(fd, EPOLLOUT);
 				}
 				break;
@@ -26,7 +26,7 @@ void Server::checkTimeouts()
 
 			case Client::WRITING:
 				// Client stopped reading our response: nobody to answer, just drop it
-				if (now - client->getLastActivity() >= CLIENT_TIMEOUT)
+				if (now - client.getLastActivity() >= CLIENT_TIMEOUT)
 					toClose.push_back(fd);
 				break;
 
