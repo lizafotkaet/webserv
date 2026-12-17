@@ -20,12 +20,14 @@ enum class RouteAction {
 struct RouteResult {
 	RouteAction           action = RouteAction::Error;
 	int                   statusCode = 200;      // 200 for normal actions, 3xx for Redirect, 4xx/5xx for Error
-	const ServerConfig*   server = nullptr;      // needed later for error_page lookup
-	const LocationConfig* location = nullptr;    // nullptr = no location block matched, server defaults apply
+	const ServerConfig*   server{nullptr};      // needed later for error_page lookup
+	const LocationConfig* location{nullptr};    // nullptr = no location block matched, server defaults apply
 	std::string           uriPath;               // decoded + normalized request path, e.g. "/files/docs/"
 	std::string           fsPath;                // where on disk this points to, e.g. "www/files/docs/index.html"
 	std::string           redirectTarget;        // only for Redirect
 	std::string           allowHeader;           // only for 405: value for the "Allow:" header, e.g. "GET, POST"
+	//for cgi:
+	// std::string cgiInterpreter;
 };
 
 namespace Router {
