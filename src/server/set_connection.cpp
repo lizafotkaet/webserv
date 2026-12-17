@@ -126,8 +126,12 @@ void Server::run()
 		for (int i = 0; i < n; ++i)
 		{
 			int fd = events[i].data.fd;
-			if (m_Listeners.count(fd))
+			if (m_Listeners.count(fd)){
 				acceptClient(fd);
+			}
+			// else if (m_CgiFds.count(fd)){
+			// 	handleCgiEvent(fd, events[i].events);
+			// }
 			else
 				handleClientEvent(fd, events[i].events);
 		}
@@ -143,7 +147,7 @@ void Server::stop()
 
 void Server::acceptClient(int listenFd)
 {
-	int fd = accept(listenFd, nullptr, nullptr);
+	int fd{accept(listenFd, nullptr, nullptr)};
 	if (fd == -1)
 		return;   // nothing to accept after all; don't check errno, just move on
 
@@ -161,8 +165,8 @@ void Server::handleClientEvent(int fd, uint32_t events)
 {
 	auto it = m_Clients.find(fd);
 	if (it == m_Clients.end())
-		return;   // already closed earlier in this batch of events
-	Client& client = *it->second;
+		return ;   // already closed earlier in this batch of events
+	Client& client{*it->second};
 
 	if (events & (EPOLLERR | EPOLLHUP))
 		return closeClient(fd);
@@ -189,53 +193,4 @@ void Server::closeClient(int fd)
 	epoll_ctl(m_EpollFd, EPOLL_CTL_DEL, fd, nullptr);
 	close(fd);
 	m_Clients.erase(fd);
-}
-
-void Server::checkTimeouts()
-{
-	time_t now = std::time(nullptr);
-	std::vector<int> toClose;
-
-	for (auto& [fd, client] : m_Clients)
-	{
-		if (now - client->getLastActivity() < CLIENT_TIMEOUT)
-			continue;
-		if (client->getState() == Client::READING)
-		{
-			// Client went quiet mid-request: answer 408, then close once it's sent.
-			// (Swap this body for your ErrorPage code later.)
-			std::string body = "<html><body><h1>408 Request Timeout</h1></body></html>\n";
-			client->setResponse(
-				"HTTP/1.0 408 Request Timeout\r\n"
-				"Content-Type: text/html\r\n"
-				"Content-Length: " + std::to_string(body.size()) + "\r\n"
-				"\r\n" + body);
-			epollMod(fd, EPOLLOUT);
-		}
-		else
-			toClose.push_back(fd);   // stuck while writing: just drop it
-	}
-	for (int fd : toClose)
-		closeClient(fd);
-}
-
-// ---------- epoll wrappers ----------
-
-void Server::epollAdd(int fd, uint32_t events)
-{
-	struct epoll_event ev;
-	std::memset(&ev, 0, sizeof(ev));
-	ev.events = events;
-	ev.data.fd = fd;
-	if (epoll_ctl(m_EpollFd, EPOLL_CTL_ADD, fd, &ev) == -1)
-		throw std::runtime_error("epoll_ctl(ADD) failed");
-}
-
-void Server::epollMod(int fd, uint32_t events)
-{
-	struct epoll_event ev;
-	std::memset(&ev, 0, sizeof(ev));
-	ev.events = events;
-	ev.data.fd = fd;
-	epoll_ctl(m_EpollFd, EPOLL_CTL_MOD, fd, &ev);
 }

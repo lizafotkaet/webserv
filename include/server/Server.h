@@ -22,6 +22,9 @@ class Server{
 		std::map<int, std::vector<const ServerConfig*>>      m_Listeners;
 		// client fd -> client
 		std::map<int, std::unique_ptr<Client>>               m_Clients;
+		// cgi pipes fd's
+		std::map<int, int>									m_CgiFds;
+
 
 		void    setupListeners();
 		int     createListenSocket(const ListenAddress& addr);
@@ -29,6 +32,10 @@ class Server{
 		void    handleClientEvent(int fd, uint32_t events);
 		void    closeClient(int fd);
 		void    checkTimeouts();
+
+		// void	handleCgiEvent(int pipeFd, uint32_t events);
+		void	startCgiWatch(int clientFd, Client& client);
+		void	stopCgiWatch(Client& client);
 
 		void    epollAdd(int fd, uint32_t events);
 		void    epollMod(int fd, uint32_t events);

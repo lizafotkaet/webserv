@@ -76,6 +76,13 @@ void Client::setResponse(const std::string& response)
 	m_State = WRITING;
 }
 
+void Client::onTimeout()
+{
+	// Reset the clock so the 408 gets its own full window to be sent
+	m_LastActivity = std::time(nullptr);
+	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::REQUEST_TIMEOUT, getConfig()).Serialize(false));
+}
+
 // The parser gave us a complete request: ask the router what to do, then do it.
 void Client::handleRequest()
 {
