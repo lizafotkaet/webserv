@@ -122,8 +122,8 @@ static std::vector<ServerConfig> makeTestConfig()
 	LocationConfig root;
 	root.Path = "/";
 	root.AllowedMethods = {"GET"};
-	a.Locations = {root};
 	root.CgiHandlers[".py"] = "/usr/bin/python3";
+	a.Locations = {root};
 
 	LocationConfig redirect;
 	redirect.Path = "/redirect";
