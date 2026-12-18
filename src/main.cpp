@@ -121,7 +121,7 @@ static std::vector<ServerConfig> makeTestConfig()
 	a.ErrorPages[404] = "/errors/404.html";
 	LocationConfig root;
 	root.Path = "/";
-	root.AllowedMethods = {"GET"};
+	root.AllowedMethods = {"GET", "POST"};
 	root.CgiHandlers[".py"] = "/usr/bin/python3";
 	a.Locations = {root};
 
@@ -167,6 +167,7 @@ void RouterTesting(std::vector<std::string> args)
 	LocationConfig root;
 	root.Path = "/";
 	root.AllowedMethods = { "GET" };
+	root.CgiHandlers[".py"] = "/usr/bin/python3";
 
 	LocationConfig old;
 	old.Path = "/old";
@@ -187,7 +188,18 @@ void RouterTesting(std::vector<std::string> args)
 	kapouet.Path = "/kapouet";
 	kapouet.Root = "./www/files";
 
-	server.Locations = { root, old, files, upload, kapouet };
+	LocationConfig cgiPost;
+	cgiPost.Path = "/cgi-bin";
+	cgiPost.AllowedMethods = { "POST", "DELETE" };
+	cgiPost.CgiHandlers[".py"] = "/usr/bin/python3";
+
+	LocationConfig scripts;   // same folder as /cgi-bin, but falls under "GET" only
+	scripts.Path = "/scripts";
+	scripts.Root = "./www/cgi-bin";
+	scripts.AllowedMethods = { "GET" };
+	scripts.CgiHandlers[".py"] = "/usr/bin/python3";
+
+	server.Locations = { root, old, files, upload, kapouet, cgiPost, scripts };
 
 	static const char* names[] = { "StaticFile", "Autoindex", "Redirect", "Upload", "Delete", "Cgi", "Error" };
 
@@ -215,6 +227,12 @@ void RouterTesting(std::vector<std::string> args)
 		{ HttpMethod::GET,    "/uploads",                "", RouteAction::Redirect,   301 }, // "/uploads" is NOT "/upload"
 		{ HttpMethod::GET,    "/../../etc/passwd",       "", RouteAction::Error,      400 },
 		{ HttpMethod::GET,    "/files/%2e%2e/index.html","", RouteAction::StaticFile, 200 },
+		{ HttpMethod::GET,    "/scripts/hello.py",       "", RouteAction::Cgi,        200 },
+		{ HttpMethod::HEAD,   "/scripts/hello.py",       "", RouteAction::Cgi,        200 },
+		{ HttpMethod::POST,   "/cgi-bin/hello.py",       "hi", RouteAction::Cgi,      200 },
+		{ HttpMethod::DELETE, "/cgi-bin/hello.py",       "", RouteAction::Delete,     200 }, // router only decides, nothing is deleted
+		{ HttpMethod::POST,   "/scripts/hello.py",       "", RouteAction::Error,      405 },
+		{ HttpMethod::GET,    "/nope.py",                "", RouteAction::Error,      404 },
 		{ HttpMethod::GET,    "/%zz",                    "", RouteAction::Error,      400 },
 	};
 

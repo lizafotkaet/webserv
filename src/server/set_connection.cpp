@@ -22,7 +22,7 @@ Server::~Server()
 }
 // ---------- helpers ----------
 
-static void setNonBlocking(int fd)
+void setNonBlocking(int fd)
 {
 	if (fcntl(fd, F_SETFL, O_NONBLOCK) == -1)
 		throw std::runtime_error("fcntl(O_NONBLOCK) failed");

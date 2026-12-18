@@ -13,7 +13,7 @@ enum class RouteAction {
 	Redirect,     // send statusCode + "Location: redirectTarget"
 	Upload,       // POST: store the body inside the directory fsPath
 	Delete,       // DELETE: remove the file at fsPath
-	Cgi,          // TODO: not filled in yet
+	Cgi,          // run the script at fsPath with cgiInterpreter (GET/HEAD/POST)
 	Error         // send the error page for statusCode
 };
 
@@ -26,8 +26,7 @@ struct RouteResult {
 	std::string           fsPath;                // where on disk this points to, e.g. "www/files/docs/index.html"
 	std::string           redirectTarget;        // only for Redirect
 	std::string           allowHeader;           // only for 405: value for the "Allow:" header, e.g. "GET, POST"
-	//for cgi:
-	// std::string cgiInterpreter;
+	std::string           cgiInterpreter;        // only for Cgi: program that runs fsPath, e.g. "/usr/bin/python3"
 };
 
 namespace Router {

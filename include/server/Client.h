@@ -41,7 +41,7 @@ class Client
 		State                               m_State;
 		time_t                              m_LastActivity;
 		HttpParser							m_Parser;
-		// std::unique_ptr<Cgi> 				m_Cgi;
+		std::optional<Cgi> 					m_Cgi;
 
 		std::string                         m_ReadBuffer;
 		std::string                         m_WriteBuffer;

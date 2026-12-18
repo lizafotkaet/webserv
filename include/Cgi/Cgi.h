@@ -1,20 +1,56 @@
 #pragma once
 
-#include "../includes.h"
+#include <ctime>
+#include <string>
+#include <vector>
+#include <sys/types.h>
+#include <optional>
 
+#include "config/ServerConfig.hpp"
+#include "http/HttpRequest.hpp"
+#include "http/HttpResponse.hpp"
+#include "http/Router.h"
 
+// One running CGI script. It owns the child process and our two pipe ends.
+// It knows nothing about epoll: the Server watches the fds and calls writeBody()/readOutput().
+//
+//   request body --> [m_StdinFd  ==pipe==> script's stdin ]
+//   m_Output     <-- [m_StdoutFd <==pipe== script's stdout]
 class Cgi{
 	public :
-	// define both laterrrr
+		// Starts the script. Throws std::runtime_error if pipe/fork/fcntl fails.
 		Cgi(const RouteResult& route, const HttpRequest& request, const ServerConfig& server);
 		~Cgi();                                   // kill + waitpid if still running, close fds
 		Cgi(const Cgi&) = delete;
 		Cgi& operator=(const Cgi&) = delete;
 
-	
+		int				getStdinFd() const;       // -1 if closed (or if there was no body to send)
+		int				getStdoutFd() const;      // -1 if closed
+		time_t			getStartTime() const;
+
+		// Call when epoll says the fd is ready. Each does exactly ONE write()/read().
+		// false = finished with this pipe: remove it from epoll, THEN call closeStdin()/closeStdout()
+		bool			writeBody();
+		bool			readOutput();
+
+		void			closeStdin();
+		void			closeStdout();
+
+		// Call once readOutput() returned false. Gives a 502 if the output makes no sense.
+		HttpResponse	buildResponse() const;
 
 	private :
+		const ServerConfig&	m_Server;
+		pid_t				m_Pid;
+		int					m_StdinFd;            // we write the request body here
+		int					m_StdoutFd;           // we read the script's output here
+		time_t				m_StartTime;
+		std::string			m_Body;
+		size_t				m_BodySent;
+		std::string			m_Output;
 
-	
+		void				start(const RouteResult& route, const HttpRequest& request);
 
+		static std::vector<std::string>	buildEnv(const RouteResult& route, const HttpRequest& request,
+										         const ServerConfig& server);
 };

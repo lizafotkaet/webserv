@@ -1,5 +1,6 @@
 #include "http/Router.h"
 
+#include <filesystem>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
@@ -171,6 +172,29 @@ static RouteResult routeDelete(RouteResult r)
 	return r;
 }
 
+// Returns the interpreter configured for this file's extension, or nullptr if it's not a CGI script
+static const std::string* findCgiInterpreter(const RouteResult& r)
+{
+	if (!r.location)
+		return nullptr;
+	auto it = r.location->CgiHandlers.find(std::filesystem::path(r.fsPath).extension().string());
+	return it == r.location->CgiHandlers.end() ? nullptr : &it->second;
+}
+
+static RouteResult routeCgi(RouteResult r, const std::string& interpreter)
+{
+	struct stat st;
+	if (stat(r.fsPath.c_str(), &st) != 0)
+		return error(r, 404);
+	// The interpreter reads the script, so it needs R_OK, not X_OK
+	if (!S_ISREG(st.st_mode) || access(r.fsPath.c_str(), R_OK) != 0)
+		return error(r, 403);
+
+	r.action = RouteAction::Cgi;
+	r.cgiInterpreter = interpreter;
+	return r;
+}
+
 // ─────────────────────────── the router ───────────────────────────
 
 RouteResult Router::route(const HttpRequest& request, const ServerConfig& server)
@@ -207,9 +231,14 @@ RouteResult Router::route(const HttpRequest& request, const ServerConfig& server
 	// 6. Where does this point to on disk?
 	r.fsPath = mapToDisk(r.uriPath, r.location, server);
 
-	// TODO CGI: if the file extension is in r.location->CgiHandlers -> RouteAction::Cgi
+	// 7. Is it a CGI script? (DELETE is not: that removes the file instead of running it)
+	if (request.Method == HttpMethod::GET || request.Method == HttpMethod::HEAD
+		|| request.Method == HttpMethod::POST) {
+		if (const std::string* interpreter = findCgiInterpreter(r))
+			return routeCgi(r, *interpreter);
+	}
 
-	// 7. Decide per method
+	// 8. Decide per method
 	switch (request.Method) {
 		case HttpMethod::GET:
 		case HttpMethod::HEAD:   return routeGet(r, request);
