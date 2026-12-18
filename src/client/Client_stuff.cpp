@@ -86,6 +86,7 @@ void Client::onTimeout()
 // The parser gave us a complete request: ask the router what to do, then do it.
 void Client::handleRequest()
 {
-	const RouteResult route = Router::route(m_Parser.result, getConfig());
-	setResponse(HttpResponseBuilder::Build(route, m_Parser.result).Serialize(false));
+	const RouteResult route{Router::route(m_Parser.result, getConfig())};
+	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
+	setResponse(HttpResponseBuilder::Build(route, m_Parser.result).Serialize(headOnly));
 }

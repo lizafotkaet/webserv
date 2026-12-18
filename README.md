@@ -10,3 +10,10 @@ CGI BISH
 
 time nc localhost <port>
 
+
+////////////------ROUTER NOTES-------///////////////////
+<h1> URI vs URL vs REQUEST TARGET vs QUERY STRING </h1>
+
+
+1. every URL is also a URI
+2. 
