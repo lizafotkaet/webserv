@@ -1,6 +1,5 @@
 #include "includes.h"
 #include "Cgi/Cgi.h"
-#include "http/HttpResponseBuilder.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -167,6 +166,10 @@ time_t Cgi::getStartTime() const{
 	return m_StartTime;
 }
 
+const std::string& Cgi::getOutput() const{
+	return m_Output;
+}
+
 // ---------- pipe I/O ----------
 
 bool Cgi::writeBody()
@@ -200,78 +203,4 @@ void Cgi::closeStdin(){
 
 void Cgi::closeStdout(){
 	closeFd(m_StdoutFd);
-}
-
-// ---------- script output -> HTTP response ----------
-
-// "Status: 404 Not Found" -> 404, or -1 if it's garbage
-static int parseStatus(const std::string& value)
-{
-	if (value.size() < 3 || (value.size() > 3 && value[3] != ' '))
-		return -1;
-	int code = 0;
-	for (int i = 0; i < 3; ++i)
-	{
-		if (value[i] < '0' || value[i] > '9')
-			return -1;
-		code = code * 10 + (value[i] - '0');
-	}
-	return (code >= 200 && code <= 599) ? code : -1;
-}
-
-// The output looks like a response without the status line:
-//   Content-Type: text/html\n
-//   Status: 404 Not Found\n      (optional, 200 if missing)
-//   \n
-//   body...
-HttpResponse Cgi::buildResponse() const
-{
-	const HttpResponse badGateway = HttpResponseBuilder::BuildError(HttpStatusCode::BAD_GATEWAY, m_Server);
-	HttpResponse res;
-	int status = -1;
-	size_t pos = 0;
-
-	while (true)
-	{
-		size_t end = m_Output.find('\n', pos);
-		if (end == std::string::npos)
-			return badGateway;   // no empty line, so the headers never ended
-
-		std::string line = m_Output.substr(pos, end - pos);
-		pos = end + 1;
-		if (line.ends_with('\r'))   // scripts may use \n or \r\n
-			line.pop_back();
-		if (line.empty())
-			break;   // end of headers, the body starts at pos
-
-		size_t colon = line.find(':');
-		if (colon == std::string::npos || colon == 0)
-			return badGateway;
-
-		std::string name = line.substr(0, colon);
-		for (char& c : name)
-			if (c >= 'A' && c <= 'Z')
-				c += 'a' - 'A';   // Serialize() expects lowercase names
-		size_t start = line.find_first_not_of(" \t", colon + 1);
-		std::string value = (start == std::string::npos) ? "" : line.substr(start);
-
-		if (name == "status")
-		{
-			status = parseStatus(value);
-			if (status == -1)
-				return badGateway;
-		}
-		else if (name != "transfer-encoding")   // we always send a plain body with content-length
-			res.Headers[name] = value;
-	}
-
-	const bool hasLocation = res.Headers.contains("location");
-	if (!res.Headers.contains("content-type") && !hasLocation && status == -1)
-		return badGateway;   // a script must send at least one of these
-
-	if (status == -1)
-		status = hasLocation ? 302 : 200;
-	res.StatusCode = static_cast<HttpStatusCode>(status);
-	res.Body = m_Output.substr(pos);
-	return res;
 }

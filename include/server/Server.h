@@ -36,7 +36,7 @@ class Server{
 		void    closeClient(int fd);
 		void    checkTimeouts();
 
-		// void	handleCgiEvent(int pipeFd, uint32_t events);
+		void	handleCgiEvent(int pipeFd, uint32_t events);
 		void	startCgiWatch(int clientFd, Client& client);
 		void	stopCgiWatch(Client& client);
 

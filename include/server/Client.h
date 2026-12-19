@@ -23,6 +23,7 @@ class Client
 		State                   getState() const;
 		time_t                  getLastActivity() const;
 		const ServerConfig&     getConfig() const;
+		std::optional<Cgi>&		getCgi();
 
 		// Called by the Server when epoll says the fd is ready.
 		// Each does exactly ONE recv()/send(). Return false if the client must be dropped.
@@ -34,6 +35,14 @@ class Client
 
 		// Client went quiet mid-request: queue a 408 (goes through the error_page logic)
 		void                    onTimeout();
+
+		// Give up on the script: kill it and queue this error (504 = too slow, 500 = our fault).
+		// Same rule as finishCgi(): stopCgiWatch() first
+		void                    abortCgi(HttpStatusCode code);
+
+		// The script is done: turn its output into our response.
+		// The Server must take the pipes out of epoll BEFORE this (stopCgiWatch), because it closes them
+		void                    finishCgi();
 
 	private:
 		int                                 m_Fd;

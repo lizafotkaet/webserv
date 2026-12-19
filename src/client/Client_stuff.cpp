@@ -41,8 +41,8 @@ bool Client::onReadable(){
 
 	if (m_Parser.resultState == HttpParserResultState::VALID) {
 		// std::cout << m_Parser.result.Method << ' ';
-		std::cout << m_Parser.result.Path << ' ';
-		std::cout << m_Parser.result.Query << '\n';
+		// std::cout << m_Parser.result.Path << ' ';
+		// std::cout << m_Parser.result.Query << '\n';
 		handleRequest();
 	}
 	else if (m_Parser.resultState == HttpParserResultState::INVALID) {
@@ -83,10 +83,50 @@ void Client::onTimeout()
 	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::REQUEST_TIMEOUT, getConfig()).Serialize(false));
 }
 
+void Client::abortCgi(HttpStatusCode code)
+{
+	m_Cgi.reset();   // kills the script, reaps it and closes the pipes
+	// Reset the clock so the error gets its own full window to be sent
+	m_LastActivity = std::time(nullptr);
+	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
+	setResponse(HttpResponseBuilder::BuildError(code, getConfig()).Serialize(headOnly));
+}
+
 // The parser gave us a complete request: ask the router what to do, then do it.
 void Client::handleRequest()
 {
 	const RouteResult route{Router::route(m_Parser.result, getConfig())};
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
+	if (route.action == RouteAction::Cgi)
+	{
+		try {
+			m_Cgi.emplace(route, m_Parser.result, getConfig());
+			m_State = CGI_RUNNING;   // no response yet, the Server watches the pipes now
+		} catch (const std::exception&) {
+			setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, getConfig()).Serialize(headOnly));
+		}
+		return;
+	}
 	setResponse(HttpResponseBuilder::Build(route, m_Parser.result).Serialize(headOnly));
 }
+
+std::optional<Cgi>& Client::getCgi() {
+	return m_Cgi;
+}
+
+//MIKA I NEED TO UNCOMMENT THE CGI BUILDER IN UR RESPONSE BUILDER OTHERWISE THIS BITCH WON'T COMPILE
+// (see below)
+
+void Client::finishCgi()
+{
+	if (!m_Cgi)
+		return;
+	// Reset the clock: the script may have run for longer than CLIENT_TIMEOUT
+	m_LastActivity = std::time(nullptr);
+	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
+	// setResponse(HttpResponseBuilder::BuildCgi(m_Cgi->getOutput(), getConfig()).Serialize(headOnly));
+	// temporary old response:
+	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::NOT_IMPLEMENTED, getConfig()).Serialize(headOnly));
+	m_Cgi.reset();   // closes the pipes and reaps the child
+}
+

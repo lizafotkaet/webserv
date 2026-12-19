@@ -36,8 +36,8 @@ class Cgi{
 		void			closeStdin();
 		void			closeStdout();
 
-		// Call once readOutput() returned false. Gives a 502 if the output makes no sense.
-		HttpResponse	buildResponse() const;
+		// Complete once readOutput() returned false. Pass it to HttpResponseBuilder::BuildCgi()
+		const std::string&	getOutput() const;
 
 	private :
 		const ServerConfig&	m_Server;

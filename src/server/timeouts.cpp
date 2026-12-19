@@ -21,7 +21,13 @@ void Server::checkTimeouts()
 				break;
 
 			case Client::CGI_RUNNING:
-				// TODO: script too slow -> kill it, 504 (needs Cgi to store pid + start time)
+				// NEEDS TESTINGGGGGGGGG
+				if (client.getCgi() && now - client.getCgi()->getStartTime() >= CGI_TIMEOUT)
+				{
+					stopCgiWatch(client);
+					client.abortCgi(HttpStatusCode::GATEWAY_TIMEOUT);
+					epollMod(fd, EPOLLOUT);
+				}
 				break;
 
 			case Client::WRITING:

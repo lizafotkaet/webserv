@@ -143,6 +143,8 @@ void Server::handleClientEvent(int fd, uint32_t events)
 			return closeClient(fd);
 		if (client.getState() == Client::WRITING)
 			epollMod(fd, EPOLLOUT);   // request complete: switch to writing
+		else if (client.getState() == Client::CGI_RUNNING)
+			startCgiWatch(fd, client);
 	}
 	else if ((events & EPOLLOUT) && client.getState() == Client::WRITING)
 	{
@@ -156,6 +158,11 @@ void Server::handleClientEvent(int fd, uint32_t events)
 
 void Server::closeClient(int fd)
 {
+	// If a script is still running for this client, forget its pipes before the Cgi closes them
+	auto it = m_Clients.find(fd);
+	if (it != m_Clients.end())
+		stopCgiWatch(it->second);
+
 	epoll_ctl(m_EpollFd, EPOLL_CTL_DEL, fd, nullptr);
 	close(fd);
 	m_Clients.erase(fd);

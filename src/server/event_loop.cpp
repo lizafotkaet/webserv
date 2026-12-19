@@ -9,20 +9,27 @@ void Server::run()
 
 	while (m_Running)
 	{
-		// 1s timeout so checkTimeouts() runs even when nothing happens
 		int n = epoll_wait(m_EpollFd, events, MAX_EVENTS, 1000);
 
 		for (int i = 0; i < n; ++i)
 		{
 			int fd = events[i].data.fd;
-			if (m_Listeners.count(fd)){
-				acceptClient(fd);
+			try {
+				if (m_Listeners.count(fd)){
+					acceptClient(fd);
+				}
+				else if (m_CgiFds.count(fd)){
+					handleCgiEvent(fd, events[i].events);
+				}
+				else
+					handleClientEvent(fd, events[i].events);
+			} catch (const std::exception& e){
+				std::cerr << "Bad client((: " << e.what() << '\n';
+				auto it = m_CgiFds.find(fd);
+				int clientFd = (it != m_CgiFds.end()) ? it->second : fd;
+				if (m_Clients.count(clientFd))
+					closeClient(clientFd);
 			}
-			// else if (m_CgiFds.count(fd)){
-			// 	handleCgiEvent(fd, events[i].events);
-			// }
-			else
-				handleClientEvent(fd, events[i].events);
 		}
 		checkTimeouts();
 	}
