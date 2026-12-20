@@ -135,8 +135,7 @@ std::vector<std::string> Cgi::buildEnv(const RouteResult& route, const HttpReque
 			env.push_back("CONTENT_TYPE=" + value);
 			continue;
 		}
-		// "proxy" would become HTTP_PROXY, which many programs trust as a setting ("httpoxy" attack)
-		if (name == "content-length" || name == "transfer-encoding" || name == "proxy")
+		if (name == "content-length" || name == "transfer-encoding")
 			continue;
 		std::string key = "HTTP_";
 		for (char c : name)

@@ -63,7 +63,7 @@ static bool methodAllowed(HttpMethod method, const LocationConfig* loc)
 	if (loc->AllowedMethods.contains(methodToString(method)))
 		return true;
 	// HEAD is just GET without the body
-	return method == HttpMethod::HEAD && loc->AllowedMethods.contains("GET");
+	// return method == HttpMethod::HEAD && loc->AllowedMethods.contains("GET");
 }
 
 static std::string buildAllowHeader(const LocationConfig* loc)
