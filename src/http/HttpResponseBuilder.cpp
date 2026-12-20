@@ -157,7 +157,7 @@ HttpResponse HttpResponseBuilder::buildDelete(const RouteResult& rr) {
 //   \n
 //   body...
 // Gives a 502 if the output makes no sense.
-HttpResponse HttpResponseBuilder::BuildCgi(const std::string& output, const ServerConfig& conf) {
+std::variant<HttpResponse, CgiLocalRedirect> HttpResponseBuilder::BuildCgi(const std::string& output, const ServerConfig& conf) {
 	HttpResponse res;
 	int status = -1;
 	size_t pos = 0;
@@ -214,8 +214,15 @@ HttpResponse HttpResponseBuilder::BuildCgi(const std::string& output, const Serv
 		if (crt == CgiResponseType::DOCUMENT) status = 200;
 		else if (crt == CgiResponseType::LOCAL_REDIRECT)
 		{
-			// TODO: somehow come up with a logical way to do internal redirects
-			return BuildError(HttpStatusCode::NOT_IMPLEMENTED, conf);
+			const std::string& location = res.Headers.at("location");
+			if (location.starts_with('/') && !location.starts_with("//"))
+			{
+				std::size_t query = location.find('?');
+				if (query == std::string::npos)
+					return CgiLocalRedirect{ location, "" };
+				return CgiLocalRedirect{ location.substr(0, query), location.substr(query + 1) };
+			}
+			status = 302;
 		}
 		else status = 302;
 	}

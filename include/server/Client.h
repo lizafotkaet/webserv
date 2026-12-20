@@ -51,11 +51,13 @@ class Client
 		time_t                              m_LastActivity;
 		HttpParser							m_Parser;
 		std::optional<Cgi> 					m_Cgi;
+		int									m_InternalRedirects;
 
 		std::string                         m_ReadBuffer;
 		std::string                         m_WriteBuffer;
 		size_t                              m_BytesSent;
 
 		void                                handleRequest();
+		void                                runRequest(const HttpRequest& request);
 		// void								buildResponse();
 };

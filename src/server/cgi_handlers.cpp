@@ -52,6 +52,9 @@ void Server::handleCgiEvent(int pipeFd, uint32_t events)
 	{
 		stopCgiWatch(client);
 		client.finishCgi();
-		epollMod(clientFd, EPOLLOUT);
+		if (client.getState() == Client::CGI_RUNNING)
+			startCgiWatch(clientFd, client);
+		else
+			epollMod(clientFd, EPOLLOUT);
 	}
 }

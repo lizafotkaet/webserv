@@ -30,6 +30,18 @@
 </form>
 </div>
 <div class="card">
+<h2>Local redirect</h2>
+<p><code>local_redirect.py</code> only prints a <code>Location</code> header with a local path. The server runs <code>hello.py</code> internally and sends its page back: the address bar keeps showing <code>local_redirect.py</code>, and the query string comes from the redirect.</p>
+<ul class="links">
+<li><a href="/cgi-bin/local_redirect.py">Run local redirect (GET)</a></li>
+</ul>
+<form action="/cgi-bin/local_redirect.py" method="post">
+<p><input type="text" name="message" placeholder="this body is dropped"></p>
+<input type="submit" value="Run local redirect (POST)">
+</form>
+<p>After a POST, <code>hello.py</code> should show method <code>GET</code> and a 0-byte body.</p>
+</div>
+<div class="card">
 <h2>Edge cases</h2>
 <ul class="links">
 <li><a href="/cgi-bin/hello.py?name=42&amp;campus=amsterdam">Multiple query parameters</a></li>
