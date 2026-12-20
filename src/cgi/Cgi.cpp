@@ -1,5 +1,5 @@
 #include "includes.h"
-#include "Cgi/Cgi.h"
+#include "cgi/Cgi.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -203,4 +203,26 @@ void Cgi::closeStdin(){
 
 void Cgi::closeStdout(){
 	closeFd(m_StdoutFd);
+}
+
+CgiResponseType Cgi::GetCgiResponseType(bool hasLoc, bool hasCT, int status)
+{
+	bool hasStatus = status != -1;
+	if (hasLoc && hasCT)
+		return CgiResponseType::CLIENT_REDIRECT_WITH_DOCUMENT;
+
+	if (hasLoc && hasStatus)
+	{
+		if (status >= 300 && status < 400)
+			return CgiResponseType::CLIENT_REDIRECT;
+		return CgiResponseType::INVALID;
+	}
+
+	if (hasLoc)
+		return CgiResponseType::LOCAL_REDIRECT;
+
+	if (hasCT)
+		return CgiResponseType::DOCUMENT;
+
+	return CgiResponseType::INVALID;
 }

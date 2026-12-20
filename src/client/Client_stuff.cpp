@@ -124,9 +124,9 @@ void Client::finishCgi()
 	// Reset the clock: the script may have run for longer than CLIENT_TIMEOUT
 	m_LastActivity = std::time(nullptr);
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
-	// setResponse(HttpResponseBuilder::BuildCgi(m_Cgi->getOutput(), getConfig()).Serialize(headOnly));
+	setResponse(HttpResponseBuilder::BuildCgi(m_Cgi->getOutput(), getConfig()).Serialize(headOnly));
 	// temporary old response:
-	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::NOT_IMPLEMENTED, getConfig()).Serialize(headOnly));
+	//setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::NOT_IMPLEMENTED, getConfig()).Serialize(headOnly));
 	m_Cgi.reset();   // closes the pipes and reaps the child
 }
 

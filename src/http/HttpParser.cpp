@@ -208,7 +208,7 @@ void HttpParser::parseHeader() {
 		// Check if it inserted. If not, that header name already exists
 		if (!inserted) {
 			// If it's one of the few headers that can not be repeated, mark request as invalid
-			if (isUnrepeatableHeader(headerName)) {
+			if (IsUnrepeatableHeader(headerName)) {
 				this->resultState = HttpParserResultState::INVALID;
 				this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 				return;
@@ -347,10 +347,12 @@ void HttpParser::parseBody() {
 	}
 }
 
-bool HttpParser::isUnrepeatableHeader(const std::string &headerName) {
+bool HttpParser::IsUnrepeatableHeader(const std::string &headerName) {
 	return (headerName == "host"
 		||headerName == "content-length"
-		|| headerName == "content-type");
+		|| headerName == "content-type"
+		|| headerName == "location"
+		|| headerName == "status");
 }
 
 bool HttpParser::isRecognizedHeader(const std::string &headerName) {

@@ -1,0 +1,10 @@
+#pragma once
+
+enum class CgiResponseType
+{
+	DOCUMENT,
+	LOCAL_REDIRECT,
+	CLIENT_REDIRECT,
+	CLIENT_REDIRECT_WITH_DOCUMENT,
+	INVALID
+};

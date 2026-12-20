@@ -10,13 +10,14 @@
 #include "http/HttpRequest.hpp"
 #include "http/HttpResponse.hpp"
 #include "http/Router.h"
+#include "cgi/CgiResponseType.hpp"
 
 // One running CGI script. It owns the child process and our two pipe ends.
 // It knows nothing about epoll: the Server watches the fds and calls writeBody()/readOutput().
 //
 //   request body --> [m_StdinFd  ==pipe==> script's stdin ]
 //   m_Output     <-- [m_StdoutFd <==pipe== script's stdout]
-class Cgi{
+class Cgi {
 	public :
 		// Starts the script. Throws std::runtime_error if pipe/fork/fcntl fails.
 		Cgi(const RouteResult& route, const HttpRequest& request, const ServerConfig& server);
@@ -38,6 +39,8 @@ class Cgi{
 
 		// Complete once readOutput() returned false. Pass it to HttpResponseBuilder::BuildCgi()
 		const std::string&	getOutput() const;
+		static CgiResponseType GetCgiResponseType(bool hasLoc, bool hasCT, int status);
+		
 
 	private :
 		const ServerConfig&	m_Server;

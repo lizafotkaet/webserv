@@ -32,7 +32,8 @@ SRCS := \
 
 HEADERS := \
 	$(INC_DIR)/includes.h \
-	$(INC_DIR)/Cgi/Cgi.h \
+	$(INC_DIR)/cgi/Cgi.hpp \
+	$(INC_DIR)/cgi/CgiResponseType.hpp \
 	$(INC_DIR)/config/ConfigDirectiveLevel.hpp \
 	$(INC_DIR)/config/ConfigDirectiveType.hpp \
 	$(INC_DIR)/config/ConfigHelpers.hpp \

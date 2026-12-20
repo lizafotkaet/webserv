@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../includes.h"
-#include "../Cgi/Cgi.h"
+#include "includes.h"
+#include "cgi/Cgi.hpp"
 
 
 class Client

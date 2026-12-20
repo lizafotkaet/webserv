@@ -19,6 +19,8 @@ class HttpParser {
 	// The HTTP status code that matches the resultState
 	HttpStatusCode parsingStatusCode;
 
+	static bool IsUnrepeatableHeader(const std::string &headerName);
+
 	// Used by the core loop to add received bytes onto the request string
 	HttpParser();
 	void AppendBytes(std::string_view);
@@ -29,7 +31,6 @@ class HttpParser {
 	static bool isFieldValueChar(unsigned char c);
 	static bool isValidHeaderName(const std::string &s);
 	static bool isValidHeaderValue(const std::string &s);
-	static bool isUnrepeatableHeader(const std::string &headerName);
 	static bool isRecognizedHeader(const std::string &headerName);
 	inline static const std::string HTTP_PATH_SPECIAL_CHARS = "-_.~/!$&'()*+,;=:@%?";
 	HttpParserBodyType bodyType;

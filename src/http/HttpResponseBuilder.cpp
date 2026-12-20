@@ -3,7 +3,11 @@
 #include <string_view>
 #include <unordered_map>
 #include "http/HttpResponseBuilder.hpp"
+#include "http/HttpParser.hpp"
 #include "helpers/GeneralHelpers.hpp"
+#include "helpers/WSConvert.hpp"
+#include "cgi/Cgi.hpp"
+#include <iostream>
 
 HttpResponse HttpResponseBuilder::Build(const RouteResult& rr, const HttpRequest& hr) {
 	switch (rr.action) {
@@ -145,20 +149,6 @@ HttpResponse HttpResponseBuilder::buildDelete(const RouteResult& rr) {
 	return res;
 }
 
-// "Status: 404 Not Found" -> 404, or -1 if it's garbage
-static int parseStatus(const std::string& value) {
-	if (value.size() < 3 || (value.size() > 3 && value[3] != ' '))
-		return -1;
-	int code = 0;
-	for (int i = 0; i < 3; ++i)
-	{
-		if (value[i] < '0' || value[i] > '9')
-			return -1;
-		code = code * 10 + (value[i] - '0');
-	}
-	return (code >= 200 && code <= 599) ? code : -1;
-}
-
 // MIKA THIS BUILD CGI METHOD IS AI GENERATED BUT I NEED IT TO UNDERSTAND WTF IS GOING ON (I'LL TRY AND COMPILE LATER MAYBE BUT IT'S SUPPOSED TO WITH THIS STUFF UNCOMMENTED SRORRYYYY)
 
 // The output looks like a response without the status line:
@@ -167,46 +157,69 @@ static int parseStatus(const std::string& value) {
 //   \n
 //   body...
 // Gives a 502 if the output makes no sense.
-// HttpResponse HttpResponseBuilder::BuildCgi(const std::string& output, const ServerConfig& conf) {
-// 	HttpResponse res;
-// 	int status = -1;
-// 	size_t pos = 0;
+HttpResponse HttpResponseBuilder::BuildCgi(const std::string& output, const ServerConfig& conf) {
+	HttpResponse res;
+	int status = -1;
+	size_t pos = 0;
+	std::cout << "Cgi output:\r\n" << output << std::endl;
 
-// 	while (true) {
-// 		size_t end = output.find('\n', pos);
-// 		// no empty line, so the headers never ended
-// 		if (end == std::string::npos) return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
+	while (true) {
+		size_t end = output.find('\n', pos);
+		// no empty line, so the headers never ended
+		if (end == std::string::npos) return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
 
-// 		std::string line = output.substr(pos, end - pos);
-// 		pos = end + 1;
-// 		if (line.ends_with('\r')) line.pop_back(); // scripts may use \n or \r\n
-// 		if (line.empty()) break; // end of headers, the body starts at pos
+		std::string_view line(output.data() + pos, end - pos);
+		pos = end + 1;
+		if (line.ends_with('\r')) line.remove_suffix(1); // scripts may use \n or \r\n
+		if (line.empty()) break; // end of headers, the body starts at pos
 
-// 		size_t colon = line.find(':');
-// 		if (colon == std::string::npos || colon == 0) return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
+		size_t colon = line.find(':');
+		if (colon == std::string::npos || colon == 0) return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
 
-// 		std::string name = line.substr(0, colon);
-// 		for (char& c : name)
-// 			if (c >= 'A' && c <= 'Z')
-// 				c += 'a' - 'A'; // Serialize() expects lowercase names
-// 		size_t start = line.find_first_not_of(" \t", colon + 1);
-// 		std::string value = (start == std::string::npos) ? "" : line.substr(start);
+		std::string name(line.substr(0, colon));
+		for (char& c : name)
+			if (c >= 'A' && c <= 'Z')
+				c += 'a' - 'A'; // Serialize() expects lowercase names
+		size_t start = line.find_first_not_of(" \t", colon + 1);
+		std::string_view value = (start == std::string_view::npos) ? "" : line.substr(start);
 
-// 		if (name == "status") {
-// 			status = parseStatus(value);
-// 			if (status == -1) return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
-// 		}
-// 		else if (name != "transfer-encoding") // we always send a plain body with content-length
-// 			res.Headers[name] = value;
-// 	}
+		if (name == "status") {
+			auto tryStatus = WSConvert::TryParseNum<std::size_t>(value);
+			if (!tryStatus || tryStatus.value() < 200 || tryStatus.value() > 599)
+				return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
+			status = tryStatus.value();
+		}
+		// we always send a plain body with content-length, and the serializer calcs length itself
+		else if (name != "transfer-encoding")
+		{
+			auto [iter, inserted] = res.Headers.try_emplace(name, value);
+			// Check if it inserted. If not, that header name already exists
+			if (!inserted) {
+				// If it's one of the few headers that can not be repeated, mark request as invalid
+				if (HttpParser::IsUnrepeatableHeader(name)) {
+					return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
+				}
+				// If repeatable, just append the new value (comma-separated)
+				iter->second.append(", ").append(value);
+			}
+		}
+	}
 
-// 	// a script must send at least one of these
-// 	const bool hasLocation = res.Headers.contains("location");
-// 	if (!res.Headers.contains("content-type") && !hasLocation && status == -1)
-// 		return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
-
-// 	if (status == -1) status = hasLocation ? 302 : 200;
-// 	res.StatusCode = static_cast<HttpStatusCode>(status);
-// 	res.Body = output.substr(pos);
-// 	return res;
-// }
+	bool hasLocation = res.Headers.contains("location");
+	bool hasContentType = res.Headers.contains("content-type");
+	CgiResponseType crt = Cgi::GetCgiResponseType(hasLocation, hasContentType, status);
+	if (crt == CgiResponseType::INVALID) return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
+	if (status == -1)
+	{
+		if (crt == CgiResponseType::DOCUMENT) status = 200;
+		else if (crt == CgiResponseType::LOCAL_REDIRECT)
+		{
+			// TODO: somehow come up with a logical way to do internal redirects
+			return BuildError(HttpStatusCode::NOT_IMPLEMENTED, conf);
+		}
+		else status = 302;
+	}
+	res.StatusCode = static_cast<HttpStatusCode>(status);
+	res.Body = output.substr(pos);
+	return res;
+}
