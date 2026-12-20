@@ -3,6 +3,7 @@ NAME := webserv
 CXX := c++
 # TODO: add the Werror flag back, remove g and fsanitize
 CXXFLAGS := -Wall -Wextra -std=c++2b -g -fsanitize=address,undefined
+DEPFLAGS := -MMD -MP
 
 INC_DIR := include
 SRC_DIR := src
@@ -31,45 +32,20 @@ SRCS := \
 	$(SRC_DIR)/server/set_connection.cpp \
 	$(SRC_DIR)/server/timeouts.cpp
 
-HEADERS := \
-	$(INC_DIR)/includes.h \
-	$(INC_DIR)/cgi/Cgi.hpp \
-	$(INC_DIR)/cgi/CgiResponseType.hpp \
-	$(INC_DIR)/config/ConfigDirectiveLevel.hpp \
-	$(INC_DIR)/config/ConfigDirectiveType.hpp \
-	$(INC_DIR)/config/ConfigHelpers.hpp \
-	$(INC_DIR)/config/ListenAddress.hpp \
-	$(INC_DIR)/config/LocationConfig.hpp \
-	$(INC_DIR)/config/ServerConfig.hpp \
-	$(INC_DIR)/config/WebservConfig.hpp \
-	$(INC_DIR)/helpers/GeneralHelpers.hpp \
-	$(INC_DIR)/helpers/MultipartHelpers.hpp \
-	$(INC_DIR)/helpers/WSConvert.hpp \
-	$(INC_DIR)/helpers/WSNumbers.hpp \
-	$(INC_DIR)/http/HttpMethod.hpp \
-	$(INC_DIR)/http/HttpParser.hpp \
-	$(INC_DIR)/http/HttpParserBodyType.hpp \
-	$(INC_DIR)/http/HttpParserResultState.hpp \
-	$(INC_DIR)/http/HttpParserState.hpp \
-	$(INC_DIR)/http/HttpRequest.hpp \
-	$(INC_DIR)/http/HttpResponse.hpp \
-	$(INC_DIR)/http/HttpResponseBuilder.hpp \
-	$(INC_DIR)/http/HttpStatusCode.hpp \
-	$(INC_DIR)/http/Router.h \
-	$(INC_DIR)/server/Client.h \
-	$(INC_DIR)/server/constants.h \
-	$(INC_DIR)/server/Server.h
 
 OBJS := $(SRCS:$(SRC_DIR)/%.cpp=$(BUILD_DIR)/%.o)
+DEPS := $(OBJS:.o=.d)
 
 all: $(NAME)
 
 $(NAME): $(OBJS)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
-$(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp $(HEADERS)
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -I$(INC_DIR) -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -I$(INC_DIR) -c $< -o $@
+
+-include $(DEPS)
 
 clean:
 	rm -rf $(BUILD_DIR)
