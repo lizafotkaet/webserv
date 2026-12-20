@@ -74,12 +74,13 @@ void Client::setResponse(const std::string& response)
 	m_WriteBuffer = response;
 	m_BytesSent = 0;
 	m_State = WRITING;
+	m_LastActivity = std::time(nullptr);
 }
 
 void Client::onTimeout()
 {
 	// Reset the clock so the 408 gets its own full window to be sent
-	m_LastActivity = std::time(nullptr);
+	// m_LastActivity = std::time(nullptr);
 	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::REQUEST_TIMEOUT, getConfig()).Serialize(false));
 }
 
@@ -87,7 +88,7 @@ void Client::abortCgi(HttpStatusCode code)
 {
 	m_Cgi.reset();   // kills the script, reaps it and closes the pipes
 	// Reset the clock so the error gets its own full window to be sent
-	m_LastActivity = std::time(nullptr);
+	// m_LastActivity = std::time(nullptr);
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
 	setResponse(HttpResponseBuilder::BuildError(code, getConfig()).Serialize(headOnly));
 }
@@ -127,7 +128,7 @@ void Client::finishCgi()
 	if (!m_Cgi)
 		return;
 	// Reset the clock: the script may have run for longer than CLIENT_TIMEOUT
-	m_LastActivity = std::time(nullptr);
+	// m_LastActivity = std::time(nullptr);
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
 	std::variant<HttpResponse, CgiLocalRedirect> result{HttpResponseBuilder::BuildCgi(m_Cgi->getOutput(), getConfig())};
 	m_Cgi.reset();   // closes the pipes and reaps the child

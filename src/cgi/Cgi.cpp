@@ -48,6 +48,12 @@ void Cgi::start(const RouteResult& route, const HttpRequest& request)
 	std::string file = script.filename().string();   // just the name, because we chdir() to its folder
 	std::string interpreter = route.cgiInterpreter;
 
+	// A relative path like "./cgi_tester" means relative to where webserv was started,
+	// but the child chdir()s to the script's folder first, so resolve it now
+	if (interpreter.find('/') != std::string::npos){
+		interpreter = std::filesystem::absolute(interpreter).lexically_normal().string();
+	} 
+
 	std::vector<std::string> env = buildEnv(route, request, m_Server);
 	std::vector<char*> envp;
 	for (std::string& s : env)
@@ -115,6 +121,7 @@ std::vector<std::string> Cgi::buildEnv(const RouteResult& route, const HttpReque
 		"QUERY_STRING=" + request.Query,
 		"SCRIPT_NAME=" + route.uriPath,
 		"PATH_INFO=" + route.uriPath,
+		"REQUEST_URI=" + request.Path + (request.Query.empty() ? "" : "?" + request.Query),
 		"SCRIPT_FILENAME=" + std::filesystem::absolute(route.fsPath).lexically_normal().string(),
 		// Not the client's header: a chunked request has none, and the body is already un-chunked
 		"CONTENT_LENGTH=" + std::to_string(request.Body.size()),

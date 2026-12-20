@@ -112,50 +112,88 @@ void ConfigParseTesting(std::vector<std::string> args) {
 //  NEXT STEP: GET THIS ONE TO WORKKKKKKKKK (at least a)
 static std::vector<ServerConfig> makeTestConfig()
 {
-	ServerConfig a;
-	a.Listens = { {"0.0.0.0", 8080}, {"127.0.0.1", 8081} };
-	a.ServerNames = { "localhost" };
-	a.ClientMaxBodySize = 1024 * 1024;
-	a.Root = "./www";
-	a.Index = "index.html";
-	a.ErrorPages[404] = "/errors/404.html";
-	LocationConfig root;
-	root.Path = "/";
-	root.AllowedMethods = {"GET", "POST"};
-	root.CgiHandlers[".py"] = "/usr/bin/python3";
-	a.Locations = {root};
+	// ServerConfig a;
+	// a.Listens = { {"0.0.0.0", 8080}, {"127.0.0.1", 8081} };
+	// a.ServerNames = { "localhost" };
+	// a.ClientMaxBodySize = 1024 * 1024;
+	// a.Root = "./www";
+	// a.Index = "index.html";
+	// a.ErrorPages[404] = "/errors/404.html";
+	// LocationConfig root;
+	// root.Path = "/";
+	// root.AllowedMethods = {"GET", "POST"};
+	// root.CgiHandlers[".py"] = "/usr/bin/python3";
+	// a.Locations = {root};
 
-	LocationConfig redirect;
-	redirect.Path = "/redirect";
-	redirect.Redirect = std::make_pair(302, std::string("/"));
-	a.Locations.push_back(redirect);
+	// LocationConfig redirect;
+	// redirect.Path = "/redirect";
+	// redirect.Redirect = std::make_pair(302, std::string("/"));
+	// a.Locations.push_back(redirect);
 
-	LocationConfig files;
-	files.Path = "/files";
-	files.Autoindex = true;
-	a.Locations.push_back(files);
+	// LocationConfig files;
+	// files.Path = "/files";
+	// files.Autoindex = true;
+	// a.Locations.push_back(files);
 
-	LocationConfig uploads;
-	uploads.Path = "/uploads";
-	uploads.AllowedMethods = { "GET", "POST", "DELETE" };
-	uploads.UploadStore = "./www/uploads";
-	uploads.Autoindex = true;
-	a.Locations.push_back(uploads);
+	// LocationConfig uploads;
+	// uploads.Path = "/uploads";
+	// uploads.AllowedMethods = { "GET", "POST", "DELETE" };
+	// uploads.UploadStore = "./www/uploads";
+	// uploads.Autoindex = true;
+	// a.Locations.push_back(uploads);
 
-	ServerConfig b;
-	b.Listens = { {"0.0.0.0", 9090} };
-	b.ClientMaxBodySize = 1024 * 1024;
-	b.Root = "./www2";
-	b.Index = "index.html";
+	// ServerConfig b;
+	// b.Listens = { {"0.0.0.0", 9090} };
+	// b.ClientMaxBodySize = 1024 * 1024;
+	// b.Root = "./www2";
+	// b.Index = "index.html";
 
-	ServerConfig c; // an extra config so we have 2 ports on the same port but is okkkk we always pick the b one
-	c.Listens = { {"0.0.0.0", 9090}, {"0.0.0.0", 9090}};
-	c.ServerNames = {"other"};
-	c.ClientMaxBodySize = 1024 * 1024;
-	c.Root = "./www3";
-	c.Index = "index.html";
+	// ServerConfig c; // an extra config so we have 2 ports on the same port but is okkkk we always pick the b one
+	// c.Listens = { {"0.0.0.0", 9090}, {"0.0.0.0", 9090}};
+	// c.ServerNames = {"other"};
+	// c.ClientMaxBodySize = 1024 * 1024;
+	// c.Root = "./www3";
+	// c.Index = "index.html";
+	ServerConfig e;
+	e.Listens = { {"0.0.0.0", 8080} };
+	e.ServerNames = { "localhost" };
+	e.ClientMaxBodySize = 200 * 1024 * 1024;
+	e.Root = "./www";
+	e.Index = "index.html";
 
-	return { a, b, c};
+	// / : GET only
+	LocationConfig root_e;
+	root_e.Path = "/";
+	root_e.AllowedMethods = {"GET"};
+	e.Locations = {root_e};
+	
+	// LocationConfig bla;
+	// bla.Path = "/";
+	// bla.AllowedMethods = {"POST"};
+	// // bla.CgiHandlers[".bla"] = "./cgi_tester";
+	// e.Locations.push_back(bla);
+
+	// /post_body : POST only, max body size 100
+	LocationConfig postBody;
+	postBody.Path = "/post_body";
+	postBody.AllowedMethods = {"POST"};
+	postBody.ClientMaxBodySize = 100;
+	postBody.UploadStore = "./www/uploads";
+	e.Locations.push_back(postBody);
+
+	// /directory/ : GET only, root is YoupiBanane
+	LocationConfig directory;
+	directory.Path = "/directory/";
+	directory.AllowedMethods = {"GET", "POST"};
+	directory.CgiHandlers[".bla"] = "./cgi_tester";
+	directory.Root = "./YoupiBanane";
+	directory.Index = "youpi.bad_extension";
+	e.Locations.push_back(directory);
+
+	
+
+
+	return { e};
 }
 
 

@@ -161,7 +161,7 @@ std::variant<HttpResponse, CgiLocalRedirect> HttpResponseBuilder::BuildCgi(const
 	HttpResponse res;
 	int status = -1;
 	size_t pos = 0;
-	std::cout << "Cgi output:\r\n" << output << std::endl;
+	// std::cout << "Cgi output:\r\n" << output << std::endl;
 
 	while (true) {
 		size_t end = output.find('\n', pos);
@@ -184,7 +184,9 @@ std::variant<HttpResponse, CgiLocalRedirect> HttpResponseBuilder::BuildCgi(const
 		std::string_view value = (start == std::string_view::npos) ? "" : line.substr(start);
 
 		if (name == "status") {
-			auto tryStatus = WSConvert::TryParseNum<std::size_t>(value);
+			// auto tryStatus = WSConvert::TryParseNum<std::size_t>(value); MIKA I CHANGED THIS TO THE TWO LINES BELOW
+			std::string_view code = value.substr(0, value.find(' '));
+			auto tryStatus = WSConvert::TryParseNum<std::size_t>(code);
 			if (!tryStatus || tryStatus.value() < 200 || tryStatus.value() > 599)
 				return BuildError(HttpStatusCode::BAD_GATEWAY, conf);
 			status = tryStatus.value();

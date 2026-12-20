@@ -128,7 +128,7 @@ static RouteResult routeGet(RouteResult r, const HttpRequest& request)
 			r.action = RouteAction::Autoindex;
 			return r;
 		}
-		return error(r, 403);   // directory, no index, no autoindex
+		return error(r, 404);   // directory, no index, no autoindex
 	}
 
 	if (!S_ISREG(st.st_mode) || access(r.fsPath.c_str(), R_OK) != 0)
