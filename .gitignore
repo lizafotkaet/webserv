@@ -82,6 +82,9 @@ minitests/
 webserv
 examples/reqs/
 .vscode/
+# we should probably eventually get rid of the entire www folder unless its normal practice to
+# provide a default thingy?
+www/uploads/*
 
 # Keep .http files byte-for-byte so we don't corrupt them
 *.http -text

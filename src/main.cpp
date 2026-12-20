@@ -135,6 +135,13 @@ static std::vector<ServerConfig> makeTestConfig()
 	files.Autoindex = true;
 	a.Locations.push_back(files);
 
+	LocationConfig uploads;
+	uploads.Path = "/uploads";
+	uploads.AllowedMethods = { "GET", "POST", "DELETE" };
+	uploads.UploadStore = "./www/uploads";
+	uploads.Autoindex = true;
+	a.Locations.push_back(uploads);
+
 	ServerConfig b;
 	b.Listens = { {"0.0.0.0", 9090} };
 	b.ClientMaxBodySize = 1024 * 1024;

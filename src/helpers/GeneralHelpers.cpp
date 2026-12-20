@@ -81,3 +81,22 @@ std::string GeneralHelpers::UrlEncode(std::string_view in)
 	}
 	return out;
 }
+
+bool GeneralHelpers::WriteFile(const std::string& path, std::string_view contents)
+{
+	std::ofstream file(path, std::ios::binary | std::ios::trunc);
+	if (!file)
+		return false;
+	file.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+	file.close();
+	return !file.fail();
+}
+// A dedicated tolower function at last!
+std::string GeneralHelpers::ToLower(std::string_view in)
+{
+	std::string out(in);
+	for (char& c : out)
+		if (c >= 'A' && c <= 'Z')
+			c += 'a' - 'A';
+	return out;
+}

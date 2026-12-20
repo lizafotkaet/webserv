@@ -4,6 +4,7 @@
 #include "http/HttpParser.hpp"
 #include "helpers/WSConvert.hpp"
 #include "helpers/WSNumbers.hpp"
+#include "helpers/GeneralHelpers.hpp"
 #include "config/WebservConfig.hpp"
 #include <iostream>
 #include <cstring>
@@ -166,17 +167,11 @@ void HttpParser::parseHeader() {
 			this->parsingStatusCode = HttpStatusCode::BAD_REQUEST;
 			return;
 		}
-		std::string headerName = this->buffer.substr(0, colonPos);
+		std::string headerName = GeneralHelpers::ToLower(this->buffer.substr(0, colonPos));
 		if (headerName.length() > WebservConfig::MAX_HTTP_HEADER_NAME_SIZE) {
 			this->resultState = HttpParserResultState::INVALID;
 			this->parsingStatusCode = HttpStatusCode::HEADER_TOO_LARGE;
 			return;
-		}
-		// Inline tolower, suurely we won't need this elsewhere!
-		for (char& c : headerName)
-		{
-			if (c >= 'A' && c <= 'Z')
-				c += 'a' - 'A';
 		}
 		std::string headerValue = "";
 		// Check that there actually is a header value and the header line doesn't end directly after the colon

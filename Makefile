@@ -17,6 +17,7 @@ SRCS := \
 	$(SRC_DIR)/config/WebservConfig.cpp \
 	$(SRC_DIR)/helpers/ConfigHelpers.cpp \
 	$(SRC_DIR)/helpers/GeneralHelpers.cpp \
+	$(SRC_DIR)/helpers/MultipartHelpers.cpp \
 	$(SRC_DIR)/helpers/WSNumbers.cpp \
 	$(SRC_DIR)/http/HttpParser.cpp \
 	$(SRC_DIR)/http/HttpResponse.cpp \
@@ -42,6 +43,7 @@ HEADERS := \
 	$(INC_DIR)/config/ServerConfig.hpp \
 	$(INC_DIR)/config/WebservConfig.hpp \
 	$(INC_DIR)/helpers/GeneralHelpers.hpp \
+	$(INC_DIR)/helpers/MultipartHelpers.hpp \
 	$(INC_DIR)/helpers/WSConvert.hpp \
 	$(INC_DIR)/helpers/WSNumbers.hpp \
 	$(INC_DIR)/http/HttpMethod.hpp \
