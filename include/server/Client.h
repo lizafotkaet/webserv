@@ -31,7 +31,7 @@ class Client
 		bool                    onWritable();
 
 		// Used for timeouts / errors: replace whatever we were doing with this response
-		void                    setResponse(const std::string& response);
+		void                    setResponse(std::string response);
 
 		// Client went quiet mid-request: queue a 408 (goes through the error_page logic)
 		void                    onTimeout();
@@ -52,12 +52,10 @@ class Client
 		HttpParser							m_Parser;
 		std::optional<Cgi> 					m_Cgi;
 		int									m_InternalRedirects;
-
-		std::string                         m_ReadBuffer;
 		std::string                         m_WriteBuffer;
 		size_t                              m_BytesSent;
 
 		void                                handleRequest();
-		void                                runRequest(const HttpRequest& request);
+		void                                runRequest(HttpRequest& request);
 		// void								buildResponse();
 };

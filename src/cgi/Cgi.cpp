@@ -14,11 +14,12 @@ static void closeFd(int& fd)
 
 // ---------- construction ----------
 
-Cgi::Cgi(const RouteResult& route, const HttpRequest& request, const ServerConfig& server)
+Cgi::Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& server)
 	: m_Server(server), m_Pid(-1), m_StdinFd(-1), m_StdoutFd(-1),
-	  m_StartTime(std::time(nullptr)), m_Body(request.Body), m_BodySent(0)
+	  m_StartTime(std::time(nullptr)), m_BodySent(0)
 {
 	start(route, request);
+	m_Body = std::move(request.Body);
 
 	// Nothing to send: close right away so the script sees EOF instead of waiting forever
 	if (m_Body.empty())
@@ -172,7 +173,7 @@ time_t Cgi::getStartTime() const{
 	return m_StartTime;
 }
 
-const std::string& Cgi::getOutput() const{
+std::string& Cgi::getOutput(){
 	return m_Output;
 }
 
@@ -205,6 +206,7 @@ bool Cgi::readOutput()
 
 void Cgi::closeStdin(){
 	closeFd(m_StdinFd);
+	std::string().swap(m_Body);
 }
 
 void Cgi::closeStdout(){

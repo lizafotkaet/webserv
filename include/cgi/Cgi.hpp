@@ -20,7 +20,7 @@
 class Cgi {
 	public :
 		// Starts the script. Throws std::runtime_error if pipe/fork/fcntl fails.
-		Cgi(const RouteResult& route, const HttpRequest& request, const ServerConfig& server);
+		Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& server);
 		~Cgi();                                   // kill + waitpid if still running, close fds
 		Cgi(const Cgi&) = delete;
 		Cgi& operator=(const Cgi&) = delete;
@@ -38,7 +38,7 @@ class Cgi {
 		void			closeStdout();
 
 		// Complete once readOutput() returned false. Pass it to HttpResponseBuilder::BuildCgi()
-		const std::string&	getOutput() const;
+		std::string&	getOutput();
 		static CgiResponseType GetCgiResponseType(bool hasLoc, bool hasCT, int status);
 		
 

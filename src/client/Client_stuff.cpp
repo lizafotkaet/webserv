@@ -34,7 +34,6 @@ bool Client::onReadable(){
 		return false;
 
 	m_LastActivity = std::time(nullptr);
-	m_ReadBuffer.append(buf, n);
 
 	// Give the parser exactly the n bytes we got (buf has no '\0' at the end)
 	m_Parser.AppendBytes(std::string_view(buf, n));
@@ -69,9 +68,9 @@ bool Client::onWritable()
 	return true;
 }
 
-void Client::setResponse(const std::string& response)
+void Client::setResponse(std::string response)
 {
-	m_WriteBuffer = response;
+	m_WriteBuffer = std::move(response);
 	m_BytesSent = 0;
 	m_State = WRITING;
 	m_LastActivity = std::time(nullptr);
@@ -99,7 +98,7 @@ void Client::handleRequest()
 	runRequest(m_Parser.result);
 }
 
-void Client::runRequest(const HttpRequest& request)
+void Client::runRequest(HttpRequest& request)
 {
 	const RouteResult route{Router::route(request, getConfig())};
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
@@ -130,7 +129,7 @@ void Client::finishCgi()
 	// Reset the clock: the script may have run for longer than CLIENT_TIMEOUT
 	// m_LastActivity = std::time(nullptr);
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
-	std::variant<HttpResponse, CgiLocalRedirect> result{HttpResponseBuilder::BuildCgi(m_Cgi->getOutput(), getConfig())};
+	std::variant<HttpResponse, CgiLocalRedirect> result{HttpResponseBuilder::BuildCgi(std::move(m_Cgi->getOutput(), getConfig()))};
 	m_Cgi.reset();   // closes the pipes and reaps the child
 
 	if (const HttpResponse* response = std::get_if<HttpResponse>(&result))
