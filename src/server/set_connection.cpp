@@ -119,7 +119,7 @@ int Server::createListenSocket(const ListenAddress& addr)
 	try {
 		setNonBlocking(fd);
 		epollAdd(fd, EPOLLIN);
-	} catch (const std::exception&) {
+	} catch (const std::exception& e) {
 		close(fd);   // not in m_Listeners yet, so the constructor can't close it
 		throw;
 	}
