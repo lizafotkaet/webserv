@@ -84,6 +84,7 @@ webserv
 examples/reqs/
 YoupiBanane/
 .vscode/
+.claude/
 www/uploads/*
 
 # Keep .http files byte-for-byte so we don't corrupt them
