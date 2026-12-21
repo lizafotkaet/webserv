@@ -16,5 +16,7 @@ void Server::epollMod(int fd, uint32_t events)
 	std::memset(&ev, 0, sizeof(ev));
 	ev.events = events;
 	ev.data.fd = fd;
-	epoll_ctl(m_EpollFd, EPOLL_CTL_MOD, fd, &ev);
+	if (epoll_ctl(m_EpollFd, EPOLL_CTL_MOD, fd, &ev) == -1){
+		throw std::runtime_error("epoll_ctl(MOD) failed");
+	}
 }

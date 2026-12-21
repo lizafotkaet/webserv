@@ -9,35 +9,41 @@ void Server::checkTimeouts()
 
 	for (auto& [fd, client] : m_Clients)
 	{
-		switch (client.getState())
-		{
-			case Client::READING:
-				// Client too slow sending the request: 408, close once it's sent
-				if (now - client.getLastActivity() >= CLIENT_TIMEOUT)
-				{
-					client.onTimeout();
-					epollMod(fd, EPOLLOUT);
-				}
-				break;
+		try{
+			switch (client.getState())
+			{
+				case Client::READING:
+					// Client too slow sending the request: 408, close once it's sent
+					if (now - client.getLastActivity() >= CLIENT_TIMEOUT)
+					{
+						client.onTimeout();
+						epollMod(fd, EPOLLOUT);
+					}
+					break;
 
-			case Client::CGI_RUNNING:
-				// NEEDS TESTINGGGGGGGGG
-				if (client.getCgi() && now - client.getCgi()->getLastActivity() >= CGI_TIMEOUT)
-				{
-					stopCgiWatch(client);
-					client.abortCgi(HttpStatusCode::GATEWAY_TIMEOUT);
-					epollMod(fd, EPOLLOUT);
-				}
-				break;
+				case Client::CGI_RUNNING:
+					// NEEDS TESTINGGGGGGGGG
+					if (client.getCgi() && now - client.getCgi()->getLastActivity() >= CGI_TIMEOUT)
+					{
+						stopCgiWatch(client);
+						client.abortCgi(HttpStatusCode::GATEWAY_TIMEOUT);
+						epollMod(fd, EPOLLOUT);
+					}
+					break;
 
-			case Client::WRITING:
-				// Client stopped reading our response: nobody to answer, just drop it
-				if (now - client.getLastActivity() >= CLIENT_TIMEOUT)
-					toClose.push_back(fd);
-				break;
+				case Client::WRITING:
+					// Client stopped reading our response: nobody to answer, just drop it
+					if (now - client.getLastActivity() >= CLIENT_TIMEOUT)
+						toClose.push_back(fd);
+					break;
 
-			case Client::DONE:
-				break;
+				case Client::DONE:
+					break;
+			}
+		} catch (const std::exception& e) {
+			// couldn't switch it to writing: the 408/504 can never be sent, so drop it
+			std::cerr << "timeout handling failed: " << e.what() << '\n';
+			toClose.push_back(fd);
 		}
 	}
 	for (int fd : toClose)
