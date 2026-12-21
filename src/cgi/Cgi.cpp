@@ -20,9 +20,6 @@ Cgi::Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& ser
 {
 	start(route, request, localPort);
 	m_Body = std::move(request.Body);
-	//HERE NOTE DELETE PLS
-		// Scripts usually answer with about as much as they got, so allocate that up front instead of growing step by step
-	//m_Output.reserve(m_Body.size());
 
 	// Nothing to send: close right away so the script sees EOF instead of waiting forever
 	if (m_Body.empty())
@@ -59,7 +56,7 @@ void Cgi::start(const RouteResult& route, const HttpRequest& request, std::uint1
 	} 
 
 	std::vector<std::string> env = buildEnv(route, request, m_Server, localPort);
-	std::vector<char*> envp;
+	std::vector<char*> envp; // cause execve takes char*, oldschool C stuff
 	for (std::string& s : env)
 		envp.push_back(s.data());
 	envp.push_back(nullptr);

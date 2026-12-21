@@ -4,7 +4,8 @@ _This project has been created as part of the 42 curriculum by mschippe, ebarbas
 
 ## Description
 
-webserv is a lightweight HTTP server written in C++. It parses a configuration file, creates one or more server instances, and serves static content from the `www/` directory. The project includes request parsing, routing, CGI support, redirection handling, custom error pages, uploads
+webserv is a non-blocking HTTP 1.0 server written in C++. We deal with multiple clients supporting I/O multiplexing, which is monitoring multiple input/output channels simultaneously. 
+It parses a configuration file, creates one or more server instances, and serves static content from the `www/` directory. The project includes request parsing, routing, CGI support, redirection handling, custom error pages, uploads
 
 The Pipeline:
 
@@ -14,6 +15,9 @@ Inside step 2:
 
 - (see event_loop): accepting client is easy, we add its socket fd to our events struct
 - request received, EPOLLIN is triggered, we start receiving the request from the client! we keep reading it and appending it to the parsed request till we reach the end of it, so we can move on to actually handling it. Each read from the client request is a separate event (one event - one recv/send). The whole lifecycle is: you're watched for reading → a series of EPOLLIN events, one recv each, until the request is done (or broken, or timed out) → epollMod switches you to writing, or to nothing during CGI → a series of EPOLLOUT events, one send each, until everything is sent → DONE → closed. 
+- in case of CGI: we do routing in onReadable, then at the stage of handling the client event we start cgi watch. at that stage the server knows about the CGI running the script and we deal with it in the event loop
+
+Step 3: constructing the response and sending it back to the client! be it a valid response or an error which we deal with as well :3
 
 
 ## Instructions
@@ -75,3 +79,4 @@ make re
 
 ## Ai use
 
+Mostly explaining new confusing concepts, how to work with I/O multiplexing

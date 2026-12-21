@@ -111,11 +111,13 @@ void Client::onTimeout()
 
 void Client::handleRequest(HttpRequest& request)
 {
+	// in route we set the flag to cgi
 	const RouteResult route{Router::route(request, getConfig())};
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
 	if (route.action == RouteAction::Cgi)
 	{
 		try {
+			// create a cgi object in client, set its state to CGI RUNNING so the event loop catches it
 			m_Cgi.emplace(route, request, getConfig(), m_LocalPort);
 			m_State = CGI_RUNNING;   // no response yet, the Server watches the pipes now
 		} catch (const std::exception&) {
