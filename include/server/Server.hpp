@@ -1,7 +1,8 @@
 #pragma once
 
-#include "includes.h"
-#include "Client.h"
+#include "includes.hpp"
+#include "Client.hpp"
+#include <csignal>
 
 // O_NONBLOCK + FD_CLOEXEC, throws on failure. Used for sockets and for our CGI pipe ends
 void setNonBlocking(int fd);
@@ -13,7 +14,7 @@ class Server{
 		~Server();
 		Server(const Server&) = delete;
 		Server& operator=(const Server&) = delete;
-		void run();     // blocks until stop() is called (e.g. from a SIGINT handler)
+		void run(const volatile std::sig_atomic_t& stopRequested);
 		void stop();
 	
 	private : 

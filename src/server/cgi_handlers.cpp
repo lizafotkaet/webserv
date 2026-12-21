@@ -1,4 +1,4 @@
-#include "../../include/server/Server.h"
+#include "../../include/server/Server.hpp"
 
 void Server::startCgiWatch(int clientFd, Client& client)
 {

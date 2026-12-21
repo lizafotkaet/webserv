@@ -9,7 +9,7 @@
 #include "config/ServerConfig.hpp"
 #include "http/HttpRequest.hpp"
 #include "http/HttpResponse.hpp"
-#include "http/Router.h"
+#include "http/Router.hpp"
 #include "cgi/CgiResponseType.hpp"
 
 // One running CGI script. It owns the child process and our two pipe ends.

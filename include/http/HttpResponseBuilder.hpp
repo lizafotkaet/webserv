@@ -1,6 +1,6 @@
 #pragma once
 #include "http/HttpResponse.hpp"
-#include "http/Router.h"
+#include "http/Router.hpp"
 #include <variant>
 
 struct CgiLocalRedirect {

@@ -1,4 +1,4 @@
-#include "http/Router.h"
+#include "http/Router.hpp"
 
 #include <filesystem>
 #include <sys/stat.h>
@@ -57,18 +57,17 @@ static std::string mapToDisk(const std::string& uri, const LocationConfig* loc, 
 
 static bool methodAllowed(HttpMethod method, const LocationConfig* loc)
 {
-	// No location, or a location without allow_methods: everything we implement is allowed
 	if (!loc || loc->AllowedMethods.empty())
-		return true;
-	if (loc->AllowedMethods.contains(methodToString(method)))
-		return true;
-	// HEAD is just GET without the body
-	// return method == HttpMethod::HEAD && loc->AllowedMethods.contains("GET");
-	return false;
+		return method == HttpMethod::GET || method == HttpMethod::HEAD;
+
+	return loc->AllowedMethods.contains(methodToString(method));
 }
 
 static std::string buildAllowHeader(const LocationConfig* loc)
 {
+	if (!loc || loc->AllowedMethods.empty())
+		return "GET, HEAD";
+
 	std::string allow;
 	for (const std::string& m : loc->AllowedMethods) {
 		if (!allow.empty())

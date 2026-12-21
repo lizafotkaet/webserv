@@ -3,7 +3,7 @@ NAME := webserv
 CXX := c++
 # TODO: add the Werror flag back, remove g and fsanitize
 # -fsanitize=address,undefined -g
-CXXFLAGS := -Wall -Wextra -std=c++2b  
+CXXFLAGS := -Wall -Wextra -Werror -std=c++2b
 DEPFLAGS := -MMD -MP
 
 INC_DIR := include

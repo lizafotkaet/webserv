@@ -47,31 +47,29 @@ void HttpParser::tryContinueParsing() {
 	}
 }
 
-// Parses the HTTP method out of a (partial) HTTP request and inserts it into the eventual resulting HttpRequest class
 void HttpParser::parseMethod() {
-	// Use maximum size in combination with looking for a space to determine whether 
-	// the received data is far enough advanced to contain any valid HTTP method
-	if (this->buffer.size() < 7 && this->buffer.find_first_of(" ") == std::string::npos) return;
-	// Set resulting methods based on what we find in the buffer string
-	if (this->buffer.starts_with("GET ")) this->result.Method = HttpMethod::GET;
-	else if (this->buffer.starts_with("POST ")) this->result.Method = HttpMethod::POST;
-	else if (this->buffer.starts_with("DELETE ")) this->result.Method = HttpMethod::DELETE;
-	else if (this->buffer.starts_with("HEAD ")) this->result.Method = HttpMethod::HEAD;
-	// Handle invalid HTTP method
+	// DELETE is the longest supported method. Wait for its trailing space.
+	const auto end = buffer.find(' ');
+	if (end == std::string::npos && buffer.size() <= std::string_view("DELETE").size())
+		return;
+
+	const auto method = std::string_view(buffer).substr(0, end);
+	if (method == "GET") result.Method = HttpMethod::GET;
+	else if (method == "POST") result.Method = HttpMethod::POST;
+	else if (method == "DELETE") result.Method = HttpMethod::DELETE;
+	else if (method == "HEAD") result.Method = HttpMethod::HEAD;
 	else {
-		this->result.Method = HttpMethod::INVALID;
-		this->resultState = HttpParserResultState::INVALID;
-		this->parsingStatusCode = HttpStatusCode::NOT_IMPLEMENTED;
+		result.Method = HttpMethod::INVALID;
+		resultState = HttpParserResultState::INVALID;
+		parsingStatusCode = HttpStatusCode::NOT_IMPLEMENTED;
 		return;
 	}
-	// This is only reached if the HTTP method is valid
-	// Remove the now already parsed data from the buffer string
-	this->buffer.erase(0, this->buffer.find_first_of(" ") + 1);
-	// Update our parser state
-	this->state = HttpParserState::PATH;
-	// Call the next part of the parser
-	this->parsePath();
+
+	buffer.erase(0, end + 1);
+	state = HttpParserState::PATH;
+	parsePath();
 }
+
 // Parses the HTTP path out of a (partial) HTTP request and inserts it into the eventual resulting HttpRequest class
 // NOTE: This does not do full URL validation, it is only a basic check to see if the path consists of allowed characters
 void HttpParser::parsePath() {
@@ -264,6 +262,11 @@ void HttpParser::setBodyType() {
 			return;
 		}
 		this->bodyType = HttpParserBodyType::NORMAL;
+	}
+	else if (this->result.Method == HttpMethod::POST) {
+		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::LENGTH_REQUIRED;
+		return;
 	}
 	else this->bodyType = HttpParserBodyType::EMPTY;
 	// Try parse again as our bodyType should no longer be unknown

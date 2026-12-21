@@ -1,17 +1,17 @@
-#include "server/Server.h"
+#include "server/Server.hpp"
 
 // ---------- da EVENT LOOOOOOP ----------
 
-void Server::run()
+void Server::run(const volatile std::sig_atomic_t& stopRequested)
 {
 	struct epoll_event events[MAX_EVENTS];
 	m_Running = true;
 
-	while (m_Running)
+	while (m_Running && !stopRequested)
 	{
 		int n = epoll_wait(m_EpollFd, events, MAX_EVENTS, 1000);
 
-		for (int i = 0; i < n; ++i)
+		for (int i = 0; i < n && !stopRequested; ++i)
 		{
 			int fd = events[i].data.fd;
 			try {
@@ -31,7 +31,8 @@ void Server::run()
 					closeClient(clientFd);
 			}
 		}
-		checkTimeouts();
+		if (!stopRequested)
+			checkTimeouts();
 	}
 	std::cout << "\nServer stopped." << std::endl;
 }

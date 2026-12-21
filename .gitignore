@@ -73,6 +73,7 @@ client
 c1
 c2
 tester
+cgi_tester
 # the names above are meant for binaries only — don't ignore source directories with those names
 !**/server/
 !**/client/
@@ -81,9 +82,8 @@ tester
 minitests/
 webserv
 examples/reqs/
+YoupiBanane/
 .vscode/
-# we should probably eventually get rid of the entire www folder unless its normal practice to
-# provide a default thingy?
 www/uploads/*
 
 # Keep .http files byte-for-byte so we don't corrupt them
