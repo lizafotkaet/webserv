@@ -116,8 +116,13 @@ int Server::createListenSocket(const ListenAddress& addr)
 		close(fd);
 		throw std::runtime_error("listen() failed on " + addrKey(addr));
 	}
-	setNonBlocking(fd);
-	epollAdd(fd, EPOLLIN);
+	try {
+		setNonBlocking(fd);
+		epollAdd(fd, EPOLLIN);
+	} catch (const std::exception&) {
+		close(fd);   // not in m_Listeners yet, so the constructor can't close it
+		throw;
+	}
 	return fd;
 }
 
