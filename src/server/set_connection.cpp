@@ -8,6 +8,8 @@ Server::Server(const std::vector<ServerConfig>& configs)
 	m_EpollFd = epoll_create(1);
 	if (m_EpollFd == -1)
 		throw std::runtime_error("epoll_create failed");
+	if (fcntl(m_EpollFd, F_SETFD, FD_CLOEXEC) == -1)
+		throw std::runtime_error("fcntl(FD_CLOEXEC) failed");
 	setupListeners();
 }
 
