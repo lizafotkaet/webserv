@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include "config/ServerConfig.hpp"
 #include "config/LocationConfig.hpp"
@@ -30,6 +31,7 @@ struct RouteResult {
 };
 
 namespace Router {
+	std::optional<std::size_t> getBodyLimit(const HttpRequest& request, const ServerConfig& server);
 	RouteResult route(const HttpRequest& request, const ServerConfig& server);
 }
 

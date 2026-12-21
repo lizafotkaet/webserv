@@ -24,6 +24,7 @@ class HttpParser {
 	// Used by the core loop to add received bytes onto the request string
 	HttpParser();
 	void AppendBytes(std::string_view);
+	void ResumeBody(std::size_t configuredLimit);
 	private:
 	static bool isValidHttpTargetChar(char c);
 	static bool isValidHttpTarget(std::string_view sv);
@@ -36,6 +37,7 @@ class HttpParser {
 	HttpParserBodyType bodyType;
 	bool contentLengthSet;
 	std::size_t contentLength;
+	std::size_t bodyLimit = 0;
 	void tryContinueParsing();
 	void parseMethod();
 	void parsePath();

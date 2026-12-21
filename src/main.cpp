@@ -53,6 +53,8 @@ bool FeedFileInRandomParts(HttpParser& parser, const std::string& path)
 		data.substr(start, cut - start);
 		std::string_view part(data.begin() + start, data.begin() + cut);
 		parser.AppendBytes(part);
+		if (parser.resultState == HttpParserResultState::HEADERS_COMPLETE)
+			parser.ResumeBody(0);
 		start = cut;
 	}
 	return true;
@@ -71,7 +73,7 @@ void HttpParseTesting(std::vector<std::string> args) {
     auto runOne = [](const std::string& file, const std::string& filename) {
         HttpParser parser;
 		bool feedRes = FeedFileInRandomParts(parser, file);
-		bool success = (int)parser.resultState == 1;
+		bool success = parser.resultState == HttpParserResultState::VALID;
 		if (feedRes && success) {
 			if (filename.starts_with("ok")) std::cout << "✅ " << filename << "(" << (int)parser.parsingStatusCode << ")\r\n";
 			else std::cout << "⛔ " << filename << "(" << (int)parser.parsingStatusCode << ")\r\n";

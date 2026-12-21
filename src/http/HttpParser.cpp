@@ -24,8 +24,19 @@ void HttpParser::AppendBytes(std::string_view sv) {
 	this->tryContinueParsing();
 }
 
+void HttpParser::ResumeBody(std::size_t configuredLimit) {
+	if (resultState != HttpParserResultState::HEADERS_COMPLETE) return;
+	// note that 0 is basically "whatever the hardcoded limit is"
+	// I set it to 500mb idk if thats good tho
+	bodyLimit = WebservConfig::MAX_HTTP_BODY_SIZE;
+	if (configuredLimit != 0 && configuredLimit < bodyLimit)
+		bodyLimit = configuredLimit;
+	resultState = HttpParserResultState::UNFINISHED;
+	parseBody(); // The same recv may already have already given us body
+}
+
 void HttpParser::tryContinueParsing() {
-	if (resultState == HttpParserResultState::INVALID) return;
+	if (resultState != HttpParserResultState::UNFINISHED) return;
 	switch (this->state) {
 		case HttpParserState::METHOD: this->parseMethod(); break;
 		case HttpParserState::PATH: this->parsePath(); break;
@@ -149,7 +160,7 @@ void HttpParser::parseHeader() {
 			this->state = HttpParserState::BODY;
 			// Remove from buffer the CRLF that signifies the end of headers
 			this->buffer.erase(0, 2);
-			this->parseBody();
+			this->resultState = HttpParserResultState::HEADERS_COMPLETE;
 			return;
 		}
 		// +2 for the colon and space separating them, leading and trailing whitespace must be trimmed but we will count it towards max len
@@ -247,14 +258,12 @@ void HttpParser::setBodyType() {
 			return;
 		}
 		this->contentLength = tryLen.value();
-		if (this->contentLength > WebservConfig::MAX_HTTP_BODY_SIZE) {
+		if (this->contentLength > bodyLimit) {
 			this->resultState = HttpParserResultState::INVALID;
 			this->parsingStatusCode = HttpStatusCode::CONTENT_TOO_LARGE;
 			return;
 		}
 		this->bodyType = HttpParserBodyType::NORMAL;
-		// Allocate the whole body once
-		this->buffer.reserve(this->contentLength);
 	}
 	else this->bodyType = HttpParserBodyType::EMPTY;
 	// Try parse again as our bodyType should no longer be unknown
@@ -302,6 +311,12 @@ void HttpParser::parseChunkedBody() {
 		}
 		return;
 	}
+	// Check the remaining allowance before waiting for the chunk data.
+	if (*tryChunkSize > bodyLimit - result.Body.size()) {
+		this->resultState = HttpParserResultState::INVALID;
+		this->parsingStatusCode = HttpStatusCode::CONTENT_TOO_LARGE;
+		return;
+	}
 	// If smaller than the strlen of chunkSize + the actual size of the chunk + 4 for 2 CRLF's
 	if (this->buffer.length() < index + 4 + tryChunkSize.value()) return;
 	size_t chunkEnd = index + 2 + tryChunkSize.value();
@@ -312,11 +327,6 @@ void HttpParser::parseChunkedBody() {
 		return;
 	}
 	// Append the chunk to our result body
-	if (this->result.Body.length() + tryChunkSize.value() > WebservConfig::MAX_HTTP_BODY_SIZE) {
-		this->resultState = HttpParserResultState::INVALID;
-		this->parsingStatusCode = HttpStatusCode::CONTENT_TOO_LARGE;
-		return;
-	}
 	this->result.Body += this->buffer.substr(index + 2, tryChunkSize.value());
 	// Remove from buffer the chunk length line and chunk itself
 	this->buffer.erase(0, index + 4 + tryChunkSize.value());

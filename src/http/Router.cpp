@@ -198,20 +198,36 @@ static RouteResult routeCgi(RouteResult r, const std::string& interpreter)
 
 // ─────────────────────────── the router ───────────────────────────
 
+static bool resolveLocation(const HttpRequest& request, const ServerConfig& server, RouteResult& r)
+{
+	r.server = &server;
+	std::string decoded;
+	if (!percentDecode(request.Path, decoded) || !normalizePath(decoded, r.uriPath))
+		return false;
+	r.location = findLocation(r.uriPath, server);
+	return true;
+}
+
+static std::size_t effectiveBodyLimit(const RouteResult& r)
+{
+	if (r.location && r.location->ClientMaxBodySize)
+		return *r.location->ClientMaxBodySize;
+	return r.server->ClientMaxBodySize;
+}
+
+std::optional<std::size_t> Router::getBodyLimit(const HttpRequest& request, const ServerConfig& server)
+{
+	RouteResult r;
+	if (!resolveLocation(request, server, r))
+		return std::nullopt;
+	return effectiveBodyLimit(r);
+}
+
 RouteResult Router::route(const HttpRequest& request, const ServerConfig& server)
 {
 	RouteResult r;
-	r.server = &server;
-
-	// 1. Clean up the path: decode %XX, then resolve "." / ".." / "//"
-	std::string decoded;
-	if (!percentDecode(request.Path, decoded))
+	if (!resolveLocation(request, server, r))
 		return error(r, 400);
-	if (!normalizePath(decoded, r.uriPath))
-		return error(r, 400);
-
-	// 2. Pick the location block (longest matching prefix)
-	r.location = findLocation(r.uriPath, server);
 
 	// 3. "return 301 /new;" wins over everything else
 	if (r.location && r.location->Redirect)
@@ -224,8 +240,7 @@ RouteResult Router::route(const HttpRequest& request, const ServerConfig& server
 	}
 
 	// 5. Body too big? (0 = no limit)
-	size_t maxBody = (r.location && r.location->ClientMaxBodySize)
-		? *r.location->ClientMaxBodySize : server.ClientMaxBodySize;
+	size_t maxBody = effectiveBodyLimit(r);
 	if (maxBody != 0 && request.Body.size() > maxBody)
 		return error(r, 413);
 

@@ -38,6 +38,15 @@ bool Client::onReadable(){
 	// Give the parser exactly the n bytes we got (buf has no '\0' at the end)
 	m_Parser.AppendBytes(std::string_view(buf, n));
 
+	if (m_Parser.resultState == HttpParserResultState::HEADERS_COMPLETE) {
+		const auto limit = Router::getBodyLimit(m_Parser.result, getConfig());
+		if (!limit) {
+			setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::BAD_REQUEST, getConfig()), false);
+			return true;
+		}
+		m_Parser.ResumeBody(*limit);
+	}
+
 	if (m_Parser.resultState == HttpParserResultState::VALID) {
 		// std::cout << m_Parser.result.Method << ' ';
 		// std::cout << m_Parser.result.Path << ' ';
