@@ -149,8 +149,6 @@ HttpResponse HttpResponseBuilder::buildDelete(const RouteResult& rr) {
 	return res;
 }
 
-// MIKA THIS BUILD CGI METHOD IS AI GENERATED BUT I NEED IT TO UNDERSTAND WTF IS GOING ON (I'LL TRY AND COMPILE LATER MAYBE BUT IT'S SUPPOSED TO WITH THIS STUFF UNCOMMENTED SRORRYYYY)
-
 // The output looks like a response without the status line:
 //   Content-Type: text/html\n
 //   Status: 404 Not Found\n      (optional, 200 if missing)

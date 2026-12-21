@@ -1,16 +1,12 @@
 NAME := webserv
 
 CXX := c++
-# TODO: add the Werror flag back, remove g and fsanitize
-# -fsanitize=address,undefined -g
 CXXFLAGS := -Wall -Wextra -Werror -std=c++2b
 DEPFLAGS := -MMD -MP
 
 INC_DIR := include
 SRC_DIR := src
 BUILD_DIR := build
-
-#MIKA I CHANGE MAKEFILE A BITTT
 
 SRCS := \
 	$(SRC_DIR)/main.cpp \
@@ -59,4 +55,3 @@ re: fclean all
 
 .PHONY: all clean fclean re
 
-# Woo Claude generated Makefile because I will never learn how these work
