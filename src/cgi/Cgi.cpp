@@ -14,11 +14,11 @@ static void closeFd(int& fd)
 
 // ---------- construction ----------
 
-Cgi::Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& server)
+Cgi::Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& server, std::uint16_t localPort)
 	: m_Server(server), m_Pid(-1), m_StdinFd(-1), m_StdoutFd(-1),
 	  m_LastActivity(std::time(nullptr)), m_BodySent(0)
 {
-	start(route, request);
+	start(route, request, localPort);
 	m_Body = std::move(request.Body);
 	//HERE NOTE DELETE PLS
 		// Scripts usually answer with about as much as they got, so allocate that up front instead of growing step by step
@@ -42,7 +42,7 @@ Cgi::~Cgi()
 	}
 }
 
-void Cgi::start(const RouteResult& route, const HttpRequest& request)
+void Cgi::start(const RouteResult& route, const HttpRequest& request, std::uint16_t localPort)
 {
 	// Prepare everything BEFORE fork(), so the child only has to make a few system calls
 	const std::filesystem::path script(route.fsPath);
@@ -58,7 +58,7 @@ void Cgi::start(const RouteResult& route, const HttpRequest& request)
 		interpreter = std::filesystem::absolute(interpreter).lexically_normal().string();
 	} 
 
-	std::vector<std::string> env = buildEnv(route, request, m_Server);
+	std::vector<std::string> env = buildEnv(route, request, m_Server, localPort);
 	std::vector<char*> envp;
 	for (std::string& s : env)
 		envp.push_back(s.data());
@@ -113,13 +113,12 @@ void Cgi::start(const RouteResult& route, const HttpRequest& request)
 // ---------- environment ----------
 
 std::vector<std::string> Cgi::buildEnv(const RouteResult& route, const HttpRequest& request,
-                                       const ServerConfig& server)
+                                       const ServerConfig& server, std::uint16_t localPort)
 {
 	std::vector<std::string> env = {
 		"GATEWAY_INTERFACE=CGI/1.1",
-		"SERVER_SOFTWARE=webserv",
-		"SERVER_PROTOCOL=HTTP/1.0",
-		"REDIRECT_STATUS=200",   // php-cgi refuses to run without it
+		"REDIRECT_STATUS=200",   // we need this for other cgi's
+		"SERVER_PROTOCOL=HTTP/" + request.HttpVersion,
 		"PATH=/usr/local/bin:/usr/bin:/bin",
 		"REQUEST_METHOD=" + methodToString(request.Method),
 		"QUERY_STRING=" + request.Query,
@@ -131,13 +130,26 @@ std::vector<std::string> Cgi::buildEnv(const RouteResult& route, const HttpReque
 		"CONTENT_LENGTH=" + std::to_string(request.Body.size()),
 	};
 
-	if (!server.Listens.empty())
-		env.push_back("SERVER_PORT=" + std::to_string(server.Listens.front().Port));
+	// The listen entry this request actually came in on (a block can listen on several ports)
+	const ListenAddress* listen = nullptr;
+	for (const ListenAddress& addr : server.Listens)
+		if (addr.Port == localPort)
+		{
+			listen = &addr;
+			break;
+		}
+	if (!listen && !server.Listens.empty())
+		listen = &server.Listens.front();
+
+	if (localPort != 0)
+		env.push_back("SERVER_PORT=" + std::to_string(localPort));
+	else if (listen)
+		env.push_back("SERVER_PORT=" + std::to_string(listen->Port));
 	auto host = request.Headers.find("host");
 	if (host != request.Headers.end() && !host->second.empty())
 		env.push_back("SERVER_NAME=" + host->second.substr(0, host->second.rfind(':')));
-	else if (!server.Listens.empty())
-		env.push_back("SERVER_NAME=" + server.Listens.front().Host);
+	else if (listen)
+		env.push_back("SERVER_NAME=" + listen->Host);
 
 	// Every other request header becomes HTTP_<NAME>: "user-agent" -> HTTP_USER_AGENT
 	for (const auto& [name, value] : request.Headers)

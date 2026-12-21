@@ -46,6 +46,7 @@ class Client
 
 	private:
 		int                                 m_Fd;
+		std::uint16_t                       m_LocalPort; // port this connection came in on (for CGI SERVER_PORT)
 		std::vector<const ServerConfig*>    m_Configs;   // server blocks for the socket that accepted us
 		State                               m_State;
 		time_t                              m_LastActivity;

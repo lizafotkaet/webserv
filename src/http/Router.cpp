@@ -142,6 +142,8 @@ static RouteResult routeGet(RouteResult r, const HttpRequest& request)
 				r.fsPath = indexPath;
 				// if found cgi interpreter for index do that instead of serving a static page
 				if (const std::string* interpreter = findCgiInterpreter(r)){
+	// the script is the index file, not the directory
+					r.uriPath += index;
 					return routeCgi(r, *interpreter);
 				}
 				r.action = RouteAction::StaticFile;
