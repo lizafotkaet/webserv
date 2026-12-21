@@ -15,7 +15,7 @@ BUILD_DIR := build
 SRCS := \
 	$(SRC_DIR)/main.cpp \
 	$(SRC_DIR)/cgi/Cgi.cpp \
-	$(SRC_DIR)/client/Client_stuff.cpp \
+	$(SRC_DIR)/client/Client.cpp \
 	$(SRC_DIR)/client/Client_cgi.cpp \
 	$(SRC_DIR)/config/WebservConfig.cpp \
 	$(SRC_DIR)/helpers/ConfigHelpers.cpp \
