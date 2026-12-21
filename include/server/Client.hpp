@@ -57,7 +57,5 @@ class Client
 		std::string                         m_WriteBody;    // sent right after the head, never copied into it
 		size_t                              m_BytesSent;
 
-		void                                handleRequest();
-		void                                runRequest(HttpRequest& request);
-		// void								buildResponse();
+		void                                handleRequest(HttpRequest& request);
 };

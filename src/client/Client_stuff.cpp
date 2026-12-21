@@ -56,7 +56,7 @@ bool Client::onReadable(){
 		// std::cout << m_Parser.result.Method << ' ';
 		// std::cout << m_Parser.result.Path << ' ';
 		// std::cout << m_Parser.result.Query << '\n';
-		handleRequest();
+		handleRequest(m_Parser.result);
 	}
 	else if (m_Parser.resultState == HttpParserResultState::INVALID) {
 		auto code = m_Parser.parsingStatusCode;
@@ -108,22 +108,8 @@ void Client::onTimeout()
 	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::REQUEST_TIMEOUT, getConfig()), false);
 }
 
-void Client::abortCgi(HttpStatusCode code)
-{
-	m_Cgi.reset();   // kills the script, reaps it and closes the pipes
-	// Reset the clock so the error gets its own full window to be sent
-	// m_LastActivity = std::time(nullptr);
-	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
-	setResponse(HttpResponseBuilder::BuildError(code, getConfig()), headOnly);
-}
 
-// The parser gave us a complete request: ask the router what to do, then do it.
-void Client::handleRequest()
-{
-	runRequest(m_Parser.result);
-}
-
-void Client::runRequest(HttpRequest& request)
+void Client::handleRequest(HttpRequest& request)
 {
 	const RouteResult route{Router::route(request, getConfig())};
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
@@ -140,45 +126,4 @@ void Client::runRequest(HttpRequest& request)
 	setResponse(HttpResponseBuilder::Build(route, request), headOnly);
 }
 
-std::optional<Cgi>& Client::getCgi() {
-	return m_Cgi;
-}
-
-//MIKA I NEED TO UNCOMMENT THE CGI BUILDER IN UR RESPONSE BUILDER OTHERWISE THIS BITCH WON'T COMPILE
-// (see below)
-
-void Client::finishCgi()
-{
-	if (!m_Cgi)
-		return;
-	// Reset the clock: the script may have run for longer than CLIENT_TIMEOUT
-	// m_LastActivity = std::time(nullptr);
-	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
-	std::variant<HttpResponse, CgiLocalRedirect> result{HttpResponseBuilder::BuildCgi(std::move(m_Cgi->getOutput()), getConfig())};
-	m_Cgi.reset();   // closes the pipes and reaps the child
-
-	if (HttpResponse* response = std::get_if<HttpResponse>(&result))
-	{
-		setResponse(std::move(*response), headOnly);
-		return;
-	}
-
-	if (++m_InternalRedirects > MAX_INTERNAL_REDIRECTS)
-	{
-		setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, getConfig()), headOnly);
-		return;
-	}
-
-	const CgiLocalRedirect& target{std::get<CgiLocalRedirect>(result)};
-	HttpRequest request;
-	request.Method = HttpMethod::GET;
-	request.Path = target.Path;
-	request.Query = target.Query;
-	request.RequestUri = target.Query.empty() ? target.Path : target.Path + "?" + target.Query;
-	request.HttpVersion = m_Parser.result.HttpVersion;
-	request.Headers = m_Parser.result.Headers;
-	for (const char* name : { "content-length", "content-type", "transfer-encoding" })
-		request.Headers.erase(name);
-	runRequest(request);
-}
 
