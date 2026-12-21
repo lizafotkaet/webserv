@@ -93,6 +93,29 @@ static RouteResult redirect(RouteResult r, int code, const std::string& target)
 	return r;
 }
 
+// Returns the interpreter configured for this file's extension, or nullptr if it's not a CGI script
+static const std::string* findCgiInterpreter(const RouteResult& r)
+{
+	if (!r.location)
+		return nullptr;
+	auto it = r.location->CgiHandlers.find(std::filesystem::path(r.fsPath).extension().string());
+	return it == r.location->CgiHandlers.end() ? nullptr : &it->second;
+}
+
+static RouteResult routeCgi(RouteResult r, const std::string& interpreter)
+{
+	struct stat st;
+	if (stat(r.fsPath.c_str(), &st) != 0)
+		return error(r, 404);
+	// The interpreter reads the script, so it needs R_OK, not X_OK
+	if (!S_ISREG(st.st_mode) || access(r.fsPath.c_str(), R_OK) != 0)
+		return error(r, 403);
+
+	r.action = RouteAction::Cgi;
+	r.cgiInterpreter = interpreter;
+	return r;
+}
+
 // ─────────────────────────── per-method decisions ───────────────────────────
 
 static RouteResult routeGet(RouteResult r, const HttpRequest& request)
@@ -118,6 +141,10 @@ static RouteResult routeGet(RouteResult r, const HttpRequest& request)
 				if (access(indexPath.c_str(), R_OK) != 0)
 					return error(r, 403);
 				r.fsPath = indexPath;
+				// if found cgi interpreter for index do that instead of serving a static page
+				if (const std::string* interpreter = findCgiInterpreter(r)){
+					return routeCgi(r, *interpreter);
+				}
 				r.action = RouteAction::StaticFile;
 				return r;
 			}
@@ -173,28 +200,7 @@ static RouteResult routeDelete(RouteResult r)
 	return r;
 }
 
-// Returns the interpreter configured for this file's extension, or nullptr if it's not a CGI script
-static const std::string* findCgiInterpreter(const RouteResult& r)
-{
-	if (!r.location)
-		return nullptr;
-	auto it = r.location->CgiHandlers.find(std::filesystem::path(r.fsPath).extension().string());
-	return it == r.location->CgiHandlers.end() ? nullptr : &it->second;
-}
 
-static RouteResult routeCgi(RouteResult r, const std::string& interpreter)
-{
-	struct stat st;
-	if (stat(r.fsPath.c_str(), &st) != 0)
-		return error(r, 404);
-	// The interpreter reads the script, so it needs R_OK, not X_OK
-	if (!S_ISREG(st.st_mode) || access(r.fsPath.c_str(), R_OK) != 0)
-		return error(r, 403);
-
-	r.action = RouteAction::Cgi;
-	r.cgiInterpreter = interpreter;
-	return r;
-}
 
 // ─────────────────────────── the router ───────────────────────────
 
