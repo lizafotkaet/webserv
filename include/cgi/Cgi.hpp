@@ -5,6 +5,7 @@
 #include <vector>
 #include <sys/types.h>
 #include <optional>
+#include <cstdint>
 
 #include "config/ServerConfig.hpp"
 #include "http/HttpRequest.hpp"
@@ -20,7 +21,8 @@
 class Cgi {
 	public :
 		// Starts the script. Throws std::runtime_error if pipe/fork/fcntl fails.
-		Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& server);
+		// localPort: the port the client connected to (0 = unknown, fall back to the config)
+		Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& server, std::uint16_t localPort);
 		~Cgi();                                   // kill + waitpid if still running, close fds
 		Cgi(const Cgi&) = delete;
 		Cgi& operator=(const Cgi&) = delete;
@@ -52,8 +54,8 @@ class Cgi {
 		size_t				m_BodySent;
 		std::string			m_Output;
 
-		void				start(const RouteResult& route, const HttpRequest& request);
+		void				start(const RouteResult& route, const HttpRequest& request, std::uint16_t localPort);
 
 		static std::vector<std::string>	buildEnv(const RouteResult& route, const HttpRequest& request,
-										         const ServerConfig& server);
+										         const ServerConfig& server, std::uint16_t localPort);
 };

@@ -2,9 +2,14 @@
 #include "http/HttpResponseBuilder.hpp"
 
 Client::Client(int fd, const std::vector<const ServerConfig*>& configs)
-	: m_Fd(fd), m_Configs(configs), m_State(READING),
+	: m_Fd(fd), m_LocalPort(0), m_Configs(configs), m_State(READING),
 	  m_LastActivity(std::time(nullptr)), m_InternalRedirects(0), m_BytesSent(0)
 {
+	// A server block can listen on several ports: ask the socket which one this client used
+	sockaddr_in local{};
+	socklen_t len = sizeof(local);
+	if (getsockname(fd, reinterpret_cast<sockaddr*>(&local), &len) == 0 && local.sin_family == AF_INET)
+		m_LocalPort = ntohs(local.sin_port);
 }
 
 int Client::getFd() const{ 
@@ -125,7 +130,7 @@ void Client::runRequest(HttpRequest& request)
 	if (route.action == RouteAction::Cgi)
 	{
 		try {
-			m_Cgi.emplace(route, request, getConfig());
+			m_Cgi.emplace(route, request, getConfig(), m_LocalPort);
 			m_State = CGI_RUNNING;   // no response yet, the Server watches the pipes now
 		} catch (const std::exception&) {
 			setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, getConfig()), headOnly);
