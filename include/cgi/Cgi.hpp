@@ -27,7 +27,7 @@ class Cgi {
 
 		int				getStdinFd() const;       // -1 if closed (or if there was no body to send)
 		int				getStdoutFd() const;      // -1 if closed
-		time_t			getStartTime() const;
+		time_t			getLastActivity() const;  // last time data moved through either pipe
 
 		// Call when epoll says the fd is ready. Each does exactly ONE write()/read().
 		// false = finished with this pipe: remove it from epoll, THEN call closeStdin()/closeStdout()
@@ -47,7 +47,7 @@ class Cgi {
 		pid_t				m_Pid;
 		int					m_StdinFd;            // we write the request body here
 		int					m_StdoutFd;           // we read the script's output here
-		time_t				m_StartTime;
+		time_t				m_LastActivity;
 		std::string			m_Body;
 		size_t				m_BodySent;
 		std::string			m_Output;

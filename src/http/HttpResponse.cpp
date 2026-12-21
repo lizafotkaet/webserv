@@ -1,7 +1,9 @@
 #include "http/HttpResponse.hpp"
 #include "helpers/GeneralHelpers.hpp"
 
-std::string HttpResponse::Serialize(bool headOnly) const {
+// Builds only the status line and headers, ending with the empty line. The body is sent separately,
+// so it never has to be copied into one big string together with the headers
+std::string HttpResponse::SerializeHead() const {
 	std::size_t contentLength = Body.size();
 	std::string resp = "HTTP/1.0 "; // starting string with http version
 	
@@ -22,8 +24,10 @@ std::string HttpResponse::Serialize(bool headOnly) const {
 	resp += "connection: close\r\n";
 	// End headers with CRLF
 	resp += "\r\n";
-
-	// Add body only if it wasn't a HEAD request (or 204)
-	if (!headOnly && StatusCode != HttpStatusCode::NO_CONTENT) resp += Body;
 	return resp;
+}
+
+// Whether the body goes out after the headers: not for a HEAD request, and never for a 204
+bool HttpResponse::SendsBody(bool headOnly) const {
+	return !headOnly && StatusCode != HttpStatusCode::NO_CONTENT;
 }

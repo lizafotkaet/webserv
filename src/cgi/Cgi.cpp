@@ -16,10 +16,13 @@ static void closeFd(int& fd)
 
 Cgi::Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& server)
 	: m_Server(server), m_Pid(-1), m_StdinFd(-1), m_StdoutFd(-1),
-	  m_StartTime(std::time(nullptr)), m_BodySent(0)
+	  m_LastActivity(std::time(nullptr)), m_BodySent(0)
 {
 	start(route, request);
 	m_Body = std::move(request.Body);
+	//HERE NOTE DELETE PLS
+		// Scripts usually answer with about as much as they got, so allocate that up front instead of growing step by step
+	//m_Output.reserve(m_Body.size());
 
 	// Nothing to send: close right away so the script sees EOF instead of waiting forever
 	if (m_Body.empty())
@@ -170,8 +173,8 @@ int Cgi::getStdoutFd() const{
 	return m_StdoutFd;
 }
 
-time_t Cgi::getStartTime() const{
-	return m_StartTime;
+time_t Cgi::getLastActivity() const{
+	return m_LastActivity;
 }
 
 std::string& Cgi::getOutput(){
@@ -189,6 +192,7 @@ bool Cgi::writeBody()
 		return false;
 
 	m_BodySent += n;
+	m_LastActivity = std::time(nullptr);
 	return m_BodySent < m_Body.size();
 }
 
@@ -202,6 +206,7 @@ bool Cgi::readOutput()
 		return false;
 
 	m_Output.append(buf, n);
+	m_LastActivity = std::time(nullptr);
 	return true;
 }
 

@@ -157,7 +157,7 @@ HttpResponse HttpResponseBuilder::buildDelete(const RouteResult& rr) {
 //   \n
 //   body...
 // Gives a 502 if the output makes no sense.
-std::variant<HttpResponse, CgiLocalRedirect> HttpResponseBuilder::BuildCgi(const std::string& output, const ServerConfig& conf) {
+std::variant<HttpResponse, CgiLocalRedirect> HttpResponseBuilder::BuildCgi(std::string output, const ServerConfig& conf) {
 	HttpResponse res;
 	int status = -1;
 	size_t pos = 0;
@@ -229,7 +229,9 @@ std::variant<HttpResponse, CgiLocalRedirect> HttpResponseBuilder::BuildCgi(const
 		else status = 302;
 	}
 	res.StatusCode = static_cast<HttpStatusCode>(status);
-	res.Body = output.substr(pos);
+	// Reuse the output memory for the body instead of copying it
+	output.erase(0, pos);
+	res.Body = std::move(output);
 	return res;
 }
 HttpResponse HttpResponseBuilder::buildUpload(const RouteResult& rr, const HttpRequest& hr) {

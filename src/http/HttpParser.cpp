@@ -253,6 +253,8 @@ void HttpParser::setBodyType() {
 			return;
 		}
 		this->bodyType = HttpParserBodyType::NORMAL;
+		// Allocate the whole body once
+		this->buffer.reserve(this->contentLength);
 	}
 	else this->bodyType = HttpParserBodyType::EMPTY;
 	// Try parse again as our bodyType should no longer be unknown
@@ -325,7 +327,11 @@ void HttpParser::parseChunkedBody() {
 void HttpParser::parseNormalBody() {
 	// Leave buffer untouched until the whole body is in there
 	if (this->buffer.length() < this->contentLength) return;
-	this->result.Body = this->buffer.substr(0, this->contentLength);
+	// Move the buffer into the body instead of copying it, so the body only exists once in memory
+	// Anything after the body is dropped: we close the connection after every response anyway
+	this->buffer.resize(this->contentLength);
+	this->result.Body = std::move(this->buffer);
+	this->buffer.clear();
 	this->resultState = HttpParserResultState::VALID;
 	return;
 }

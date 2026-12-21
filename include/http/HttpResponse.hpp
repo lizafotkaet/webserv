@@ -9,4 +9,6 @@ class HttpResponse {
 	std::map<std::string, std::string> Headers;
 	std::string Body;
 	std::string Serialize(bool headOnly) const;
+	std::string SerializeHead() const;
+	bool SendsBody(bool headOnly) const;
 };

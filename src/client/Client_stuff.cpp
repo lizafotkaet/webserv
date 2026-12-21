@@ -47,7 +47,7 @@ bool Client::onReadable(){
 	else if (m_Parser.resultState == HttpParserResultState::INVALID) {
 		auto code = m_Parser.parsingStatusCode;
 		if (code == HttpStatusCode::UNKNOWN) code = HttpStatusCode::BAD_REQUEST;
-		setResponse(HttpResponseBuilder::BuildError(code, getConfig()).Serialize(false));
+		setResponse(HttpResponseBuilder::BuildError(code, getConfig()), false);
 	}
 	// UNFINISHED: do nothing, wait for the next recv()
 
@@ -56,21 +56,32 @@ bool Client::onReadable(){
 
 bool Client::onWritable()
 {
-	ssize_t n = send(m_Fd, m_WriteBuffer.data() + m_BytesSent,
-	                 m_WriteBuffer.size() - m_BytesSent, MSG_NOSIGNAL);
+	// Send the head first, then the body
+	// if sent amount is lower than the size of headers, we're still sending headers
+	const bool inHead = m_BytesSent < m_WriteHead.size();
+	// choose which buffer to use
+	const std::string& buffer = inHead ? m_WriteHead : m_WriteBody;
+	// calc offset, get rid of head size if we're sending body (because they're 2 diff buffers)
+	const size_t offset = inHead ? m_BytesSent : m_BytesSent - m_WriteHead.size();
+	// and now send
+	ssize_t n = send(m_Fd, buffer.data() + offset, buffer.size() - offset, MSG_NOSIGNAL);
 	if (n <= 0)
 		return false;
 
 	m_LastActivity = std::time(nullptr);
 	m_BytesSent += n;
-	if (m_BytesSent == m_WriteBuffer.size())
+	if (m_BytesSent == m_WriteHead.size() + m_WriteBody.size())
 		m_State = DONE;   // HTTP/1.0: close after the response
 	return true;
 }
 
-void Client::setResponse(std::string response)
+void Client::setResponse(HttpResponse response, bool headOnly)
 {
-	m_WriteBuffer = std::move(response);
+	m_WriteHead = response.SerializeHead();
+	if (response.SendsBody(headOnly))
+		m_WriteBody = std::move(response.Body);
+	else
+		m_WriteBody.clear();
 	m_BytesSent = 0;
 	m_State = WRITING;
 	m_LastActivity = std::time(nullptr);
@@ -80,7 +91,7 @@ void Client::onTimeout()
 {
 	// Reset the clock so the 408 gets its own full window to be sent
 	// m_LastActivity = std::time(nullptr);
-	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::REQUEST_TIMEOUT, getConfig()).Serialize(false));
+	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::REQUEST_TIMEOUT, getConfig()), false);
 }
 
 void Client::abortCgi(HttpStatusCode code)
@@ -89,7 +100,7 @@ void Client::abortCgi(HttpStatusCode code)
 	// Reset the clock so the error gets its own full window to be sent
 	// m_LastActivity = std::time(nullptr);
 	const bool headOnly{m_Parser.result.Method == HttpMethod::HEAD};
-	setResponse(HttpResponseBuilder::BuildError(code, getConfig()).Serialize(headOnly));
+	setResponse(HttpResponseBuilder::BuildError(code, getConfig()), headOnly);
 }
 
 // The parser gave us a complete request: ask the router what to do, then do it.
@@ -108,11 +119,11 @@ void Client::runRequest(HttpRequest& request)
 			m_Cgi.emplace(route, request, getConfig());
 			m_State = CGI_RUNNING;   // no response yet, the Server watches the pipes now
 		} catch (const std::exception&) {
-			setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, getConfig()).Serialize(headOnly));
+			setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, getConfig()), headOnly);
 		}
 		return;
 	}
-	setResponse(HttpResponseBuilder::Build(route, request).Serialize(headOnly));
+	setResponse(HttpResponseBuilder::Build(route, request), headOnly);
 }
 
 std::optional<Cgi>& Client::getCgi() {
@@ -132,15 +143,15 @@ void Client::finishCgi()
 	std::variant<HttpResponse, CgiLocalRedirect> result{HttpResponseBuilder::BuildCgi(std::move(m_Cgi->getOutput()), getConfig())};
 	m_Cgi.reset();   // closes the pipes and reaps the child
 
-	if (const HttpResponse* response = std::get_if<HttpResponse>(&result))
+	if (HttpResponse* response = std::get_if<HttpResponse>(&result))
 	{
-		setResponse(response->Serialize(headOnly));
+		setResponse(std::move(*response), headOnly);
 		return;
 	}
 
 	if (++m_InternalRedirects > MAX_INTERNAL_REDIRECTS)
 	{
-		setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, getConfig()).Serialize(headOnly));
+		setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, getConfig()), headOnly);
 		return;
 	}
 
