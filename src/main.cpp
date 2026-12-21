@@ -98,104 +98,6 @@ void HttpParseTesting(std::vector<std::string> args) {
     }
 }
 
-void ConfigParseTesting(std::vector<std::string> args) {
-	if (args.size() != 1) {
-		std::cout << "Wrong args";
-		return;
-	}
-	WebservConfig config(args[0]);
-}
-
-// Temporary until the config parser is hooked up: swap this for WebservConfig(path).Configs
-
-
-//  NEXT STEP: GET THIS ONE TO WORKKKKKKKKK (at least a)
-static std::vector<ServerConfig> makeTestConfig()
-{
-	// ServerConfig a;
-	// a.Listens = { {"0.0.0.0", 8080}, {"127.0.0.1", 8081} };
-	// a.ServerNames = { "localhost" };
-	// a.ClientMaxBodySize = 1024 * 1024;
-	// a.Root = "./www";
-	// a.Index = "index.html";
-	// a.ErrorPages[404] = "/errors/404.html";
-	// LocationConfig root;
-	// root.Path = "/";
-	// root.AllowedMethods = {"GET", "POST"};
-	// root.CgiHandlers[".py"] = "/usr/bin/python3";
-	// a.Locations = {root};
-
-	// LocationConfig redirect;
-	// redirect.Path = "/redirect";
-	// redirect.Redirect = std::make_pair(302, std::string("/"));
-	// a.Locations.push_back(redirect);
-
-	// LocationConfig files;
-	// files.Path = "/files";
-	// files.Autoindex = true;
-	// a.Locations.push_back(files);
-
-	// LocationConfig uploads;
-	// uploads.Path = "/uploads";
-	// uploads.AllowedMethods = { "GET", "POST", "DELETE" };
-	// uploads.UploadStore = "./www/uploads";
-	// uploads.Autoindex = true;
-	// a.Locations.push_back(uploads);
-
-	// ServerConfig b;
-	// b.Listens = { {"0.0.0.0", 9090} };
-	// b.ClientMaxBodySize = 1024 * 1024;
-	// b.Root = "./www2";
-	// b.Index = "index.html";
-
-	// ServerConfig c; // an extra config so we have 2 ports on the same port but is okkkk we always pick the b one
-	// c.Listens = { {"0.0.0.0", 9090}, {"0.0.0.0", 9090}};
-	// c.ServerNames = {"other"};
-	// c.ClientMaxBodySize = 1024 * 1024;
-	// c.Root = "./www3";
-	// c.Index = "index.html";
-	ServerConfig e;
-	e.Listens = { {"0.0.0.0", 8080} };
-	e.ServerNames = { "localhost" };
-	e.ClientMaxBodySize = 200 * 1024 * 1024;
-	e.Root = "./www";
-	e.Index = "index.html";
-
-	// / : GET only
-	LocationConfig root_e;
-	root_e.Path = "/";
-	root_e.AllowedMethods = {"GET"};
-	e.Locations = {root_e};
-	
-	// LocationConfig bla;
-	// bla.Path = "/";
-	// bla.AllowedMethods = {"POST"};
-	// // bla.CgiHandlers[".bla"] = "./cgi_tester";
-	// e.Locations.push_back(bla);
-
-	// /post_body : POST only, max body size 100
-	LocationConfig postBody;
-	postBody.Path = "/post_body";
-	postBody.AllowedMethods = {"POST"};
-	postBody.ClientMaxBodySize = 100;
-	postBody.UploadStore = "./www/uploads";
-	e.Locations.push_back(postBody);
-
-	// /directory/ : GET only, root is YoupiBanane
-	LocationConfig directory;
-	directory.Path = "/directory/";
-	directory.AllowedMethods = {"GET", "POST"};
-	directory.CgiHandlers[".bla"] = "./cgi_tester";
-	directory.Root = "./YoupiBanane";
-	directory.Index = "youpi.bad_extension";
-	e.Locations.push_back(directory);
-
-	
-
-
-	return { e};
-}
-
 
 // ai generated test:
 // ./webserv router   (run from the repo root, it uses the real ./www folder)
@@ -316,15 +218,17 @@ static void onSignal(int)
 		g_server->stop();
 }
 
-// Starts the real server: ./webserv server  then hit it with curl / nc
 int ServerTesting(std::vector<std::string> args)
 {
-	(void)args;
+	if (args.size() > 1) {
+		std::cerr << "Usage: ./webserv server [configuration file]" << std::endl;
+		return 1;
+	}
 	std::signal(SIGINT, onSignal);
 	std::signal(SIGPIPE, SIG_IGN);   // a client closing mid-send must not kill us
 
 	try {
-		std::vector<ServerConfig> configs = makeTestConfig();
+		std::vector<ServerConfig> configs = WebservConfig(args[0]).Configs;
 		Server server(configs);
 		g_server = &server;
 		server.run();
@@ -346,7 +250,6 @@ int main(int argc, char** argv) {
 	std::vector<std::string> args(argv + std::min(argc, 2), argv + argc);
 
 	if (testName == "http_parse") HttpParseTesting(args);
-	else if (testName == "config_parse") ConfigParseTesting(args);
 	else if (testName == "server") return ServerTesting(args);
 	else if (testName == "router") RouterTesting(args);
 	// Add more "else if" statements here with different names and function calls to test your own stuff :)

@@ -9,10 +9,10 @@
 struct ServerConfig
 {
 	std::vector<ListenAddress>	Listens;
-	std::vector<std::string>	ServerNames;
 	std::map<int, std::string>	ErrorPages;
 	size_t						ClientMaxBodySize;
 	std::string					Root;
 	std::string					Index;
+	bool						Autoindex = false;
 	std::vector<LocationConfig>	Locations;
 };

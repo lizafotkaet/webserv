@@ -130,8 +130,9 @@ std::vector<std::string> Cgi::buildEnv(const RouteResult& route, const HttpReque
 
 	if (!server.Listens.empty())
 		env.push_back("SERVER_PORT=" + std::to_string(server.Listens.front().Port));
-	if (!server.ServerNames.empty())
-		env.push_back("SERVER_NAME=" + server.ServerNames.front());
+	auto host = request.Headers.find("host");
+	if (host != request.Headers.end() && !host->second.empty())
+		env.push_back("SERVER_NAME=" + host->second.substr(0, host->second.rfind(':')));
 	else if (!server.Listens.empty())
 		env.push_back("SERVER_NAME=" + server.Listens.front().Host);
 

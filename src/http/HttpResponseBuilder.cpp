@@ -243,8 +243,8 @@ HttpResponse HttpResponseBuilder::buildUpload(const RouteResult& rr, const HttpR
 
 	// If not multipart, we treat it as raw binary data
 	if (!GeneralHelpers::ToLower(contentType).starts_with("multipart/form-data")) {
-		// Generate unique name
-		std::string fileName = generateUploadName(uploadStore);
+		// Generate unique name, with an extension picked from the content-type if it's a safe, known one
+		std::string fileName = generateUploadName(uploadStore, uploadExtension(contentType, *rr.server));
 		// Try to write file to the upload store, return 500 response if it fails
 		if (!GeneralHelpers::WriteFile((uploadStore / fileName).string(), hr.Body))
 			return BuildError(HttpStatusCode::INTERNAL_SERVER_ERROR, *rr.server);
@@ -301,8 +301,42 @@ HttpResponse HttpResponseBuilder::buildUpload(const RouteResult& rr, const HttpR
 	return res;
 }
 
-// Generates a hopefully unique filename for uploads
-// Will check if the file exists and re-try with a different name if not
+// some known content types will be given a file extension so the mime type thing can serve it
+// properly, some other known ones are deliberately left out for safety
+// if an extension has a cgi handler anywhere we exclude that too
+std::string_view HttpResponseBuilder::uploadExtension(std::string_view contentType, const ServerConfig& server)
+{
+	static const std::unordered_map<std::string_view, std::string_view> extensions = {
+		{"text/plain", ".txt"},
+		{"application/x-www-form-urlencoded", ".txt"},
+		{"text/css", ".css"},
+		{"application/json", ".json"},
+		{"image/png", ".png"},
+		{"image/jpeg", ".jpg"},
+		{"image/gif", ".gif"},
+		{"image/webp", ".webp"},
+		{"image/x-icon", ".ico"},
+		{"application/pdf", ".pdf"},
+		{"application/zip", ".zip"},
+		{"video/mp4", ".mp4"},
+		{"audio/mpeg", ".mp3"},
+		{"font/woff", ".woff"},
+		{"font/woff2", ".woff2"},
+	};
+
+	std::string_view type = contentType.substr(0, contentType.find(';'));
+	while (!type.empty() && (type.back() == ' ' || type.back() == '\t'))
+		type.remove_suffix(1);
+	auto it = extensions.find(GeneralHelpers::ToLower(type));
+	if (it == extensions.end())
+		return "";
+	for (const LocationConfig& location : server.Locations)
+		if (location.CgiHandlers.contains(std::string(it->second)))
+			return "";
+	return it->second;
+}
+
+//generates a hopefully unique name for an uploaded file
 std::string HttpResponseBuilder::generateUploadName(const std::filesystem::path& directory, std::string_view extension)
 {
 	static unsigned long counter = 0;

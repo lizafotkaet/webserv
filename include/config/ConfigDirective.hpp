@@ -4,7 +4,6 @@ enum class ConfigDirective {
 	SERVER,
 	LOCATION,
 	LISTEN,
-	SERVER_NAME,
 	ERROR_PAGE,
 	CLIENT_MAX_BODY_SIZE,
 	ROOT,

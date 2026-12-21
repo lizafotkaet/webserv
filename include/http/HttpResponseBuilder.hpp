@@ -23,4 +23,5 @@ class HttpResponseBuilder {
 	static HttpResponse buildDelete(const RouteResult& rr);
 	static HttpResponse buildUpload(const RouteResult& rr, const HttpRequest& hr);
 	static std::string generateUploadName(const std::filesystem::path& directory, std::string_view extension = "");
+	static std::string_view uploadExtension(std::string_view contentType, const ServerConfig& server);
 };

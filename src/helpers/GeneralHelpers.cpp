@@ -2,6 +2,7 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <filesystem>
 
 std::string_view GeneralHelpers::HttpStatusReason(HttpStatusCode code)
 {
@@ -38,6 +39,9 @@ std::string_view GeneralHelpers::HttpStatusReason(HttpStatusCode code)
 
 std::optional<std::string> GeneralHelpers::ReadFile(const std::string& path)
 {
+	std::error_code ec;
+	if (!std::filesystem::is_regular_file(path, ec))
+		return std::nullopt;
 	std::ifstream file(path, std::ios::binary);
 	if (!file)
 		return std::nullopt;

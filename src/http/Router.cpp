@@ -123,7 +123,7 @@ static RouteResult routeGet(RouteResult r, const HttpRequest& request)
 			}
 		}
 
-		bool autoindex = r.location && r.location->Autoindex.value_or(false);
+		bool autoindex = (r.location && r.location->Autoindex) ? *r.location->Autoindex : r.server->Autoindex;
 		if (autoindex) {
 			r.action = RouteAction::Autoindex;
 			return r;
