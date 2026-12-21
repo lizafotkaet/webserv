@@ -28,7 +28,6 @@ static void expectArgCount(std::string_view name, const std::vector<std::string_
 }
 
 // Throw error if a directive that can't be repeated, is repeated
-// yep
 static void expectOnce(std::string_view name, ConfigDirective dire, std::set<ConfigDirective>& seen, std::size_t line) {
 	if (!seen.insert(dire).second)
 		configError(line, "duplicate '" + std::string(name) + "'");
@@ -90,7 +89,7 @@ ServerConfig WebservConfig::parseServerBlock(std::string_view s, std::size_t &li
 	ServerConfig server;
 	// Set defaults, these can be overridden of course
 	server.ClientMaxBodySize = DEFAULT_CLIENT_MAX_BODY_SIZE;
-	server.Root = "./www";
+	server.Root = "./examples/default/www";
 	server.Index = "index.html";
 
 	// this list of directives is used to keep track of whether they repeat

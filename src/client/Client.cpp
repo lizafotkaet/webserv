@@ -53,9 +53,6 @@ bool Client::onReadable(){
 	}
 
 	if (m_Parser.resultState == HttpParserResultState::VALID) {
-		// std::cout << m_Parser.result.Method << ' ';
-		// std::cout << m_Parser.result.Path << ' ';
-		// std::cout << m_Parser.result.Query << '\n';
 		handleRequest(m_Parser.result);
 	}
 	else if (m_Parser.resultState == HttpParserResultState::INVALID) {
@@ -63,7 +60,6 @@ bool Client::onReadable(){
 		if (code == HttpStatusCode::UNKNOWN) code = HttpStatusCode::BAD_REQUEST;
 		setResponse(HttpResponseBuilder::BuildError(code, getConfig()), false);
 	}
-	// UNFINISHED: do nothing, wait for the next recv()
 
 	return true;
 }
@@ -104,7 +100,6 @@ void Client::setResponse(HttpResponse response, bool headOnly)
 void Client::onTimeout()
 {
 	// Reset the clock so the 408 gets its own full window to be sent
-	// m_LastActivity = std::time(nullptr);
 	setResponse(HttpResponseBuilder::BuildError(HttpStatusCode::REQUEST_TIMEOUT, getConfig()), false);
 }
 

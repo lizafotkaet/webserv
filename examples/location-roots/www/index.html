@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Location roots | Webserv</title>
+  <style>
+    body { margin: 0; background: #f7f6f0; color: #172620; font: 1.05rem/1.55 system-ui; }
+    main { max-width: 42rem; margin: 8vh auto; padding: 1.5rem; border-top: 6px solid #174c87; }
+    small { font: bold .88rem monospace; color: #174c87; letter-spacing: .1em; }
+    h1 { font: bold clamp(2.4rem,8vw,4rem)/1 Georgia,serif; margin: .55em 0; }
+    section { border-top: 1px solid #bec8c2; padding: 1.1rem 0; }
+    a { color: #174c87; font-weight: bold; text-underline-offset: .2em; }
+    button, input { font: inherit; padding: .5em .8em; margin: .2rem; max-width: 90%; }
+    button { color: white; background: #174c87; border: 0; cursor: pointer; }
+    code,pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+<main>
+  <small>WEBSERV &nbsp; / &nbsp; 127.0.0.1:8085</small>
+  <h1>Location roots</h1>
+  <p>Two URLs end in the same filename. Each location replaces its URL prefix with a different directory on disk.</p>
+  <section><a href="/north/report.txt">/north/report.txt</a> &rarr; <code>www/observatory/report.txt</code></section>
+  <section><a href="/south/report.txt">/south/report.txt</a> &rarr; <code>www/harbour/report.txt</code></section>
+</main>
+</body>
+</html>

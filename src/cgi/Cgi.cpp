@@ -1,5 +1,6 @@
 #include "includes.hpp"
 #include "cgi/Cgi.hpp"
+#include "server/constants.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -16,7 +17,7 @@ static void closeFd(int& fd)
 
 Cgi::Cgi(const RouteResult& route, HttpRequest& request, const ServerConfig& server, std::uint16_t localPort)
 	: m_Server(server), m_Pid(-1), m_StdinFd(-1), m_StdoutFd(-1),
-	  m_LastActivity(std::time(nullptr)), m_BodySent(0)
+	  m_BodySent(0)
 {
 	start(route, request, localPort);
 	m_Body = std::move(request.Body);
@@ -182,8 +183,11 @@ int Cgi::getStdoutFd() const{
 	return m_StdoutFd;
 }
 
-time_t Cgi::getLastActivity() const{
-	return m_LastActivity;
+bool Cgi::timedOut() const
+{
+	const auto now = Clock::now();
+	return now - m_LastActivity >= std::chrono::seconds(CGI_TIMEOUT)
+		|| now - m_Started >= std::chrono::seconds(CGI_MAX_RUNTIME);
 }
 
 std::string& Cgi::getOutput(){
@@ -201,7 +205,7 @@ bool Cgi::writeBody()
 		return false;
 
 	m_BodySent += n;
-	m_LastActivity = std::time(nullptr);
+	m_LastActivity = Clock::now();
 	return m_BodySent < m_Body.size();
 }
 
@@ -215,7 +219,7 @@ bool Cgi::readOutput()
 		return false;
 
 	m_Output.append(buf, n);
-	m_LastActivity = std::time(nullptr);
+	m_LastActivity = Clock::now();
 	return true;
 }
 

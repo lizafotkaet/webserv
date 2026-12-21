@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ctime>
+#include <chrono>
 #include <string>
 #include <vector>
 #include <sys/types.h>
@@ -29,7 +29,7 @@ class Cgi {
 
 		int				getStdinFd() const;       // -1 if closed (or if there was no body to send)
 		int				getStdoutFd() const;      // -1 if closed
-		time_t			getLastActivity() const;  // last time data moved through either pipe
+		bool			timedOut() const;
 
 		// Call when epoll says the fd is ready. Each does exactly ONE write()/read().
 		// false = finished with this pipe: remove it from epoll, THEN call closeStdin()/closeStdout()
@@ -49,7 +49,9 @@ class Cgi {
 		pid_t				m_Pid;
 		int					m_StdinFd;            // we write the request body here
 		int					m_StdoutFd;           // we read the script's output here
-		time_t				m_LastActivity;
+		using Clock = std::chrono::steady_clock;
+		const Clock::time_point m_Started = Clock::now();
+		Clock::time_point m_LastActivity = m_Started;
 		std::string			m_Body;
 		size_t				m_BodySent;
 		std::string			m_Output;

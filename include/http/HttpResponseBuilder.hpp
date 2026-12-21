@@ -12,8 +12,6 @@ class HttpResponseBuilder {
 	public:
 	static HttpResponse Build(const RouteResult& rr, const HttpRequest& hr);
 	static HttpResponse BuildError(HttpStatusCode sc, const ServerConfig& conf, bool noLookup = false);
-	// MIKA pls have a look at this one
-	// MIKA IM SORRY IT WON'T BUILD WITHOUT THIS BISH
 	static std::variant<HttpResponse, CgiLocalRedirect> BuildCgi(std::string output, const ServerConfig& conf);
 	private:
 	static std::string_view mimeType(const std::string& path);

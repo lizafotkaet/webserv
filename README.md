@@ -5,7 +5,7 @@ _This project has been created as part of the 42 curriculum by mschippe, ebarbas
 ## Description
 
 webserv is a non-blocking HTTP 1.0 server written in C++, a simplified version of NGINX web server. We deal with multiple clients supporting I/O multiplexing, which is monitoring multiple input/output channels simultaneously. 
-It parses a configuration file, creates one or more server instances, and serves static content from the `www/` directory. The project includes request parsing, routing, CGI support, redirection handling, custom error pages, uploads
+It parses a configuration file, creates one or more server instances, and serves static content from the `examples/default/www/` directory. The project includes request parsing, routing, CGI support, redirection handling, custom error pages, uploads
 
 The Pipeline:
 
@@ -38,7 +38,7 @@ Feel free to provide your own config file/change ours when running webserv.
 
 ### Execution
 
-Run the server with the default configuration:
+Run the server from the repository root with the default configuration (`examples/default/config.conf`):
 
 ```bash
 ./webserv
@@ -47,10 +47,10 @@ Run the server with the default configuration:
 Or provide a custom configuration file:
 
 ```bash
-./webserv config/config.conf
+./webserv examples/two-sites/config.conf
 ```
 
-The default configuration listens on port `8080` and serves files from `www/`.
+The default configuration serves `examples/default/www/` on ports `8080` and `8081`. The two-site example serves Daybreak on port `8082` and Nightfall on port `8083`.
 
 ### Cleanup
 

@@ -22,8 +22,7 @@ void Server::checkTimeouts()
 					break;
 
 				case Client::CGI_RUNNING:
-					// NEEDS TESTINGGGGGGGGG
-					if (client.getCgi() && now - client.getCgi()->getLastActivity() >= CGI_TIMEOUT)
+					if (client.getCgi() && client.getCgi()->timedOut())
 					{
 						stopCgiWatch(client);
 						client.abortCgi(HttpStatusCode::GATEWAY_TIMEOUT);

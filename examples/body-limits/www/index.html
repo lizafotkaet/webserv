@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Body limits | Webserv</title>
+  <style>
+    body { margin: 0; background: #f7f6f0; color: #172620; font: 1.05rem/1.55 system-ui; }
+    main { max-width: 42rem; margin: 8vh auto; padding: 1.5rem; border-top: 6px solid #99351d; }
+    small { font: bold .88rem monospace; color: #99351d; letter-spacing: .1em; }
+    h1 { font: bold clamp(2.4rem,8vw,4rem)/1 Georgia,serif; margin: .55em 0; }
+    section { border-top: 1px solid #bec8c2; padding: 1.1rem 0; }
+    a { color: #99351d; font-weight: bold; text-underline-offset: .2em; }
+    button, input { font: inherit; padding: .5em .8em; margin: .2rem; max-width: 90%; }
+    button { color: white; background: #99351d; border: 0; cursor: pointer; }
+    code,pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+<main>
+  <small>WEBSERV &nbsp; / &nbsp; 127.0.0.1:8084</small>
+  <h1>Body limits</h1>
+  <p>Send the same 200-byte POST to both destinations. Small overrides the server limit with 100 bytes. Large inherits 10 MiB. Successful uploads are saved on disk.</p>
+  <section>
+    <button data-target="small">Small &middot; expect 413</button>
+    <button data-target="large">Large &middot; expect 201</button>
+    <pre aria-live="polite" id="result">Choose a destination.</pre>
+  </section>
+  <script>
+    for (const button of document.querySelectorAll('button')) {
+      button.onclick = async () => {
+        const path = '/' + button.dataset.target + '/';
+        const result = document.querySelector('#result');
+        try {
+          const response = await fetch(path, {method: 'POST', body: 'x'.repeat(200)});
+          result.textContent = path + ' returned ' + response.status + ' ' + (response.headers.get('Location') || '');
+        } catch (error) { result.textContent = error.message; }
+      };
+    }
+  </script>
+</main>
+</body>
+</html>

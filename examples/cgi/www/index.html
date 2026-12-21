@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python CGI | Webserv</title>
+  <style>
+    body { margin: 0; background: #f7f6f0; color: #172620; font: 1.05rem/1.55 system-ui; }
+    main { max-width: 42rem; margin: 8vh auto; padding: 1.5rem; border-top: 6px solid #643584; }
+    small { font: bold .88rem monospace; color: #643584; letter-spacing: .1em; }
+    h1 { font: bold clamp(2.4rem,8vw,4rem)/1 Georgia,serif; margin: .55em 0; }
+    section { border-top: 1px solid #bec8c2; padding: 1.1rem 0; }
+    a { color: #643584; font-weight: bold; text-underline-offset: .2em; }
+    button, input { font: inherit; padding: .5em .8em; margin: .2rem; max-width: 90%; }
+    button { color: white; background: #643584; border: 0; cursor: pointer; }
+    code,pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+<main>
+  <small>WEBSERV &nbsp; / &nbsp; 127.0.0.1:8086</small>
+  <h1>Python CGI</h1>
+  <p>Compare a GET query with a POST body. The script also reads a file relative to its working directory.</p>
+  <section><form action="/scripts/echo.py" method="get">
+    <label>Name <input name="name" value="Mika"></label><button>Send GET</button>
+  </form></section>
+  <section><form action="/scripts/echo.py?via=form" method="post">
+    <label>Message <input name="message" value="Hello"></label><button>Send POST</button>
+  </form></section>
+</main>
+</body>
+</html>

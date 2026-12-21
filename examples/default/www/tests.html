@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>webserv — Tests</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><nav>
+<a class="brand" href="/">webserv</a>
+<a href="/upload.html">Upload</a>
+<a href="/delete.html">Delete</a>
+<a href="/cgi.html">CGI</a>
+<a href="/errors.html">Errors</a>
+<a href="/examples.html">Examples</a>
+<a aria-current="page" href="/tests.html">Tests</a>
+</nav></header>
+<main class="commands">
+<h1>Tests</h1>
+<p>Run these commands from the repository root in a second terminal. The runner builds a temporary server on separate ports and uses disposable files. Look for <strong>OK</strong> and check for skipped tests if Valgrind is unavailable.</p>
+<section class="card">
+<h2>All suites</h2>
+<p>Run the five suites together. The temporary build shortens CGI timeouts to 2 and 4 seconds.</p>
+<pre><code>python3 tests/run.py</code></pre>
+
+</section>
+<section class="card">
+<h2>HTTP</h2>
+<p>Check static pages, redirects, allowed methods and error responses to raw HTTP requests.</p>
+<pre><code>python3 tests/run.py http</code></pre>
+
+</section>
+<section class="card">
+<h2>Uploads</h2>
+<p>Upload binary and multipart files, compare downloaded bytes, delete the files and check size limits.</p>
+<pre><code>python3 tests/run.py uploads</code></pre>
+
+</section>
+<section class="card">
+<h2>CGI</h2>
+<p>Check query strings, chunked input, local redirects and timeouts while a static request runs.</p>
+<pre><code>python3 tests/run.py cgi</code></pre>
+
+</section>
+<section class="card">
+<h2>Configuration</h2>
+<p>Reject invalid configs and check separate sites, location roots and directory listings.</p>
+<pre><code>python3 tests/run.py configuration</code></pre>
+
+</section>
+<section class="card">
+<h2>Valgrind</h2>
+<p>Check memory and open descriptors on shutdown, during active requests and after startup failures. Requires Valgrind.</p>
+<pre><code>python3 tests/run.py valgrind</code></pre>
+
+</section>
+<section class="card">
+<h2>Full CGI timeouts</h2>
+<p>Repeat the CGI checks with the real 60-second inactivity and 120-second execution limits. Allow just over two minutes.</p>
+<pre><code>python3 tests/run.py cgi --full-timeouts</code></pre>
+
+</section></main>
+<footer>webserv — HTTP/1.0</footer>
+</body>
+</html>

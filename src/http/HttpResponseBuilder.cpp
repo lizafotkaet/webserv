@@ -23,7 +23,6 @@ HttpResponse HttpResponseBuilder::Build(const RouteResult& rr, const HttpRequest
 		case RouteAction::Redirect: return buildRedirect(rr);
 		case RouteAction::Autoindex: return buildAutoindex(rr);
 		case RouteAction::Delete: return buildDelete(rr);
-		// RouteAction::Cgi must not end up here: run the script first, then call BuildCgi() with its output
 		case RouteAction::Upload: return buildUpload(rr, hr);
 		default: return BuildError(HttpStatusCode::NOT_IMPLEMENTED, *rr.server);
 	}
@@ -37,7 +36,7 @@ HttpResponse HttpResponseBuilder::BuildError(HttpStatusCode sc, const ServerConf
 	if (errorPagePath == conf.ErrorPages.end()
 	|| errorPagePath->second.find_first_not_of('/') == std::string::npos
 	|| noLookup) {
-		std::string html = "<html><head><title>Error " + std::to_string(code) + "</title></head><body><h1>Error " 
+		std::string html = "<html><head><link rel=\"icon\" href=\"/favicon.ico?v=2\" type=\"image/x-icon\"><title>Error " + std::to_string(code) + "</title></head><body><h1>Error " 
 		+ std::to_string(code) + " - " + std::string(GeneralHelpers::HttpStatusReason(sc))
 		+ "</h1><p>Sorry!</p></body></html>";
 		res.Body = html;
@@ -115,7 +114,7 @@ HttpResponse HttpResponseBuilder::buildAutoindex(const RouteResult& rr) {
 	std::string escapedUriPath = GeneralHelpers::EscapeHtml(rr.uriPath);
 	HttpResponse res;
 	res.StatusCode = static_cast<HttpStatusCode>(rr.statusCode);
-	res.Body = "<html><head><title>Index of "
+	res.Body = "<html><head><link rel=\"icon\" href=\"/favicon.ico?v=2\" type=\"image/x-icon\"><title>Index of "
 						+ escapedUriPath + "</title></head><body><h1>Index of " + escapedUriPath
 						+ "</h1><ul><li><a href=\"../\">../</a></li>";
 	for (;
@@ -149,17 +148,10 @@ HttpResponse HttpResponseBuilder::buildDelete(const RouteResult& rr) {
 	return res;
 }
 
-// The output looks like a response without the status line:
-//   Content-Type: text/html\n
-//   Status: 404 Not Found\n      (optional, 200 if missing)
-//   \n
-//   body...
-// Gives a 502 if the output makes no sense.
 std::variant<HttpResponse, CgiLocalRedirect> HttpResponseBuilder::BuildCgi(std::string output, const ServerConfig& conf) {
 	HttpResponse res;
 	int status = -1;
 	size_t pos = 0;
-	// std::cout << "Cgi output:\r\n" << output << std::endl;
 
 	while (true) {
 		size_t end = output.find('\n', pos);
@@ -272,7 +264,6 @@ HttpResponse HttpResponseBuilder::buildUpload(const RouteResult& rr, const HttpR
 				fileName = generateUploadName(uploadStore);
 			// if safe name is fine but already exists or otherwise failed to check for existence
 			// we also generate one, but with the original extension preserved
-			// TODO: maybe handle extensions better in general, next commit tho, cba right now
 			else if (std::filesystem::exists(uploadStore / *safeName, ec) || ec)
 				fileName = generateUploadName(uploadStore, std::filesystem::path(*safeName).extension().string());
 			// if all goes well, take name out of optional and use it
@@ -291,7 +282,7 @@ HttpResponse HttpResponseBuilder::buildUpload(const RouteResult& rr, const HttpR
 	if (savedNames.size() == 1)
 		res.Headers["location"] = locationBase + GeneralHelpers::UrlEncode(savedNames.front());
 	// We're fancy and want to show what has been uploaded, so we create a lil page
-	res.Body = "<html><head><title>Upload complete</title></head><body><h1>Upload complete</h1><ul>";
+	res.Body = "<html><head><link rel=\"icon\" href=\"/favicon.ico?v=2\" type=\"image/x-icon\"><title>Upload complete</title></head><body><h1>Upload complete</h1><ul>";
 	for (const std::string& name : savedNames)
 		res.Body += "<li><a href=\"" + GeneralHelpers::EscapeHtml(locationBase + GeneralHelpers::UrlEncode(name))
 			+ "\">" + GeneralHelpers::EscapeHtml(name) + "</a></li>";

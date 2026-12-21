@@ -85,7 +85,10 @@ examples/reqs/
 YoupiBanane/
 .vscode/
 .claude/
-www/uploads/*
+tests/__pycache__/
+*.pyc
+/examples/default/www/uploads/*
+!/examples/default/www/uploads/.gitkeep
 
 # Keep .http files byte-for-byte so we don't corrupt them
 *.http -text

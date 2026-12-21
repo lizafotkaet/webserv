@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>webserv — Examples</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><nav>
+<a class="brand" href="/">webserv</a>
+<a href="/upload.html">Upload</a>
+<a href="/delete.html">Delete</a>
+<a href="/cgi.html">CGI</a>
+<a href="/errors.html">Errors</a>
+<a aria-current="page" href="/examples.html">Examples</a>
+<a href="/tests.html">Tests</a>
+</nav></header>
+<main class="commands">
+<h1>Examples</h1>
+<p>Keep this site running. From the repository root in another terminal, start an example and follow its port link. Press <kbd>Ctrl+C</kbd> in that terminal to stop it.</p>
+<section class="card">
+<h2>Default site</h2>
+<p>This is the site you are viewing. Use this command only if you need to restart it.</p>
+<pre><code>./webserv</code></pre>
+<a href="http://127.0.0.1:8080/">Open port 8080</a> &middot; <a href="http://127.0.0.1:8081/">Open port 8081</a>
+</section>
+<section class="card">
+<h2>Two sites</h2>
+<p>Open both ports and compare Daybreak and Nightfall. Each serves its own index and stylesheet.</p>
+<pre><code>./webserv examples/two-sites/config.conf</code></pre>
+<a href="http://127.0.0.1:8082/">Open port 8082</a> &middot; <a href="http://127.0.0.1:8083/">Open port 8083</a>
+</section>
+<section class="card">
+<h2>Body limits</h2>
+<p>Send the same 200-byte upload to each route. Small returns 413 and Large saves the file with 201.</p>
+<pre><code>./webserv examples/body-limits/config.conf</code></pre>
+<a href="http://127.0.0.1:8084/">Open port 8084</a>
+</section>
+<section class="card">
+<h2>Location roots</h2>
+<p>Follow the north and south links. Both request report.txt from different directories.</p>
+<pre><code>./webserv examples/location-roots/config.conf</code></pre>
+<a href="http://127.0.0.1:8085/">Open port 8085</a>
+</section>
+<section class="card">
+<h2>Python CGI</h2>
+<p>Submit the GET and POST forms. Compare the query string, request body and relative file contents.</p>
+<pre><code>./webserv examples/cgi/config.conf</code></pre>
+<a href="http://127.0.0.1:8086/">Open port 8086</a>
+</section>
+<section class="card">
+<h2>Directory listings</h2>
+<p>Compare an open listing, a folder with listing disabled and a folder with a custom index.</p>
+<pre><code>./webserv examples/directory-listing/config.conf</code></pre>
+<a href="http://127.0.0.1:8087/">Open port 8087</a>
+</section></main>
+<footer>webserv — HTTP/1.0</footer>
+</body>
+</html>

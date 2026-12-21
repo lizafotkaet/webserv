@@ -26,7 +26,7 @@ int main(int argc, char** argv)
 
 	// Use default config file if no path to one is supplied
 	const std::string configPath =
-		argc == 2 ? argv[1] : "./config.conf";
+		argc == 2 ? argv[1] : "./examples/default/config.conf";
 
 	try {
 		// Try to parse the config file into our config class
