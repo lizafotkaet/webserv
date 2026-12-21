@@ -18,7 +18,8 @@ int main(int argc, char** argv)
 
 	// A closed CGI pipe should fail the write without killing the server.
 	if (std::signal(SIGPIPE, SIG_IGN) == SIG_ERR ||
-		std::signal(SIGINT, onInterrupt) == SIG_ERR) {
+		std::signal(SIGINT, onInterrupt) == SIG_ERR ||
+			std::signal(SIGTERM, onInterrupt) == SIG_ERR) { // so when we kill our webserv everything is cleaned up afterwards (like child processes and stuff)
 		std::cerr << "Failed to configure signal handlers\n";
 		return 1;
 	}
