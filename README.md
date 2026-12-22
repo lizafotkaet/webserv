@@ -83,7 +83,7 @@ make re
 7. NGINX core module used for reference: https://nginx.org/en/docs/http/ngx_http_core_module.html
 8. NGINX index and autoindex modules for reference: https://nginx.org/en/docs/http/ngx_http_index_module.html & https://nginx.org/en/docs/http/ngx_http_autoindex_module.html
 
-## Ai use
+## AI Use
 
 **ebarbash:**
 Mostly explaining new confusing concepts on networks programming/sockets, how to work with I/O multiplexing, how polling works etc
