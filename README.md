@@ -79,11 +79,26 @@ make re
 3. This (the best imo (ebarbash)) tutorial on C++: https://www.learncpp.com/
 4. What is NGINX: https://www.youtube.com/watch?v=9J1nJOivdyw
 5. I/O multiplexing: https://www.youtube.com/watch?v=2CjQbMGYNIk&t=454s
-
+6. RFC manuals used for reference: https://www.rfc-editor.org/rfc/rfc1945.html
+7. NGINX core module used for reference: https://nginx.org/en/docs/http/ngx_http_core_module.html
+8. NGINX index and autoindex modules for reference: https://nginx.org/en/docs/http/ngx_http_index_module.html & https://nginx.org/en/docs/http/ngx_http_autoindex_module.html
 
 ## Ai use
 
+**ebarbash:**
 Mostly explaining new confusing concepts on networks programming/sockets, how to work with I/O multiplexing, how polling works etc
 Editing .gitignore (cause faster)
 Explaining new C++ syntax since we're both a bit behind on our modules
 Help with testing
+
+**mschippe:** 
+- Generated the final example websites with ChatGPT
+	- The websites are not a required part of the curriculum and I am no web designer, I let AI help us show you some pretty-looking examples.
+- Generated the final tests with ChatGPT
+	- This does not apply to our testing and debugging while building the project. AI was used for a clean all-in-one tester in Python to be able to seamlessly prove that all the features work as intended.
+- Relied on AI summarizing and explaining a lot of the references and resources mentioned above so that I could better understand them in less time, allowing me to get started on actual work sooner.
+- Had AI teach me certain new C++ concepts that were helpful to have in the project, think of stuff like the amazingness that is `std::string_view`, compiler hints like `[[noreturn]]`, the difference between certain containers, `template` which lead to the pretty cool `TryParseNum` function, etc.
+	- Extra context: I have programming experience prior to Codam in different languages, so it's really easy to pick up on quick summaries of stuff I don't know yet in C++ specifically, but works similarly to languages I am used to.
+- Learned about new tools through AI as well, such as `siege` for testing and it helped me gain some confidence with merges in `git`, that stuff is scary!
+
+Overall I would like to believe I have a healthy way of using AI to help me learn things much faster and in a way that is comfortable for me to take in.

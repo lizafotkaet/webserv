@@ -7,7 +7,6 @@
 class WSConvert {
 	public:
 	// Tries to convert a string to a given type of number, using any base
-	// Note: AI-Assisted function, thanks Claude
 	template <typename T>
 	static std::optional<T> TryParseNum(std::string_view str, int base = 10, std::size_t length = std::string_view::npos);
 };
