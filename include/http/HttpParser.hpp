@@ -35,7 +35,7 @@ class HttpParser {
 	static bool isRecognizedHeader(const std::string &headerName);
 	inline static const std::string HTTP_PATH_SPECIAL_CHARS = "-_.~/!$&'()*+,;=:@%?";
 	HttpParserBodyType bodyType;
-	bool contentLengthSet;
+	// bool contentLengthSet;
 	std::size_t contentLength;
 	std::size_t bodyLimit = 0;
 	void tryContinueParsing();

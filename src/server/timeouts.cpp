@@ -47,5 +47,12 @@ void Server::checkTimeouts()
 	}
 	for (int fd : toClose)
 		closeClient(fd);
+
+	std::vector<int> drained;
+	for (auto& [fd, since] : m_Draining)
+		if (now - since >= DRAIN_TIMEOUT)
+			drained.push_back(fd);
+	for (int fd : drained)
+		closeDraining(fd);
 }
 

@@ -21,6 +21,9 @@ void Server::run(const volatile std::sig_atomic_t& stopRequested)
 				else if (m_CgiFds.count(fd)){
 					handleCgiEvent(fd, events[i].events);
 				}
+				else if (m_Draining.count(fd)){
+					handleDrainEvent(fd, events[i].events);
+				}
 				else
 					handleClientEvent(fd, events[i].events);
 			} catch (const std::exception& e){
@@ -29,6 +32,8 @@ void Server::run(const volatile std::sig_atomic_t& stopRequested)
 				int clientFd = (it != m_CgiFds.end()) ? it->second : fd;
 				if (m_Clients.count(clientFd))
 					closeClient(clientFd);
+				else if (m_Draining.count(fd))
+					closeDraining(fd);
 			}
 		}
 		if (!stopRequested)

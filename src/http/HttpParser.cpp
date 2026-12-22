@@ -14,7 +14,7 @@ HttpParser::HttpParser() : state(HttpParserState::METHOD),
 						resultState(HttpParserResultState::UNFINISHED),
 						parsingStatusCode(HttpStatusCode::UNKNOWN),
 						bodyType(HttpParserBodyType::UNKNOWN),
-						contentLengthSet(false),
+						// contentLengthSet(false),
 						contentLength(0) {}
 
 // Takes parts of an HTTP request and builds them up into one string

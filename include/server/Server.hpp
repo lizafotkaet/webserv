@@ -28,6 +28,9 @@ class Server{
 		std::map<int, Client>               				m_Clients;
 		// cgi pipes fd's
 		std::map<int, int>									m_CgiFds;
+		// sockets whose response is sent: still reading (and discarding) what the client sends
+		// so closing them doesn't reset the connection before the client reads the response
+		std::map<int, time_t>								m_Draining;
 
 
 		void    setupListeners();
@@ -35,6 +38,9 @@ class Server{
 		void    acceptClient(int listenFd);
 		void    handleClientEvent(int fd, uint32_t events);
 		void    closeClient(int fd);
+		void    startDraining(int fd);
+		void    handleDrainEvent(int fd, uint32_t events);
+		void    closeDraining(int fd);
 		void    checkTimeouts();
 
 		void	handleCgiEvent(int pipeFd, uint32_t events);

@@ -25,6 +25,8 @@ Server::~Server()
 {
 	for (auto& [fd, client] : m_Clients)
 		close(fd);
+	for (auto& [fd, since] : m_Draining)
+		close(fd);
 	for (auto& [fd, configs] : m_Listeners)
 		close(fd);
 	if (m_EpollFd != -1)
@@ -168,7 +170,44 @@ void Server::handleClientEvent(int fd, uint32_t events)
 	}
 
 	if (client.getState() == Client::DONE)
-		closeClient(fd);
+		startDraining(fd);
+}
+
+// "Lingering close": the response is fully sent, but the client may still be sending its body
+// (e.g. we answered 413 early). Closing now with unread data makes the kernel send a reset,
+// and the client may lose our response. So stop writing, discard input for a bit, then close.
+void Server::startDraining(int fd)
+{
+	auto it = m_Clients.find(fd);
+	if (it != m_Clients.end())
+		stopCgiWatch(it->second);
+	m_Clients.erase(fd);
+
+	shutdown(fd, SHUT_WR);   // instead of close; this means the socket stays open for reading
+	try {
+		epollMod(fd, EPOLLIN);
+	} catch (const std::exception&) {
+		epoll_ctl(m_EpollFd, EPOLL_CTL_DEL, fd, nullptr);
+		close(fd);
+		return;
+	}
+	m_Draining[fd] = std::time(nullptr);
+}
+
+void Server::handleDrainEvent(int fd, uint32_t events)
+{
+	if (events & (EPOLLERR | EPOLLHUP))
+		return closeDraining(fd);
+	char buf[8192];
+	if (read(fd, buf, sizeof(buf)) <= 0)   // client closed (or error): done
+		closeDraining(fd);
+}
+
+void Server::closeDraining(int fd)
+{
+	epoll_ctl(m_EpollFd, EPOLL_CTL_DEL, fd, nullptr);
+	close(fd);
+	m_Draining.erase(fd);
 }
 
 void Server::closeClient(int fd)
